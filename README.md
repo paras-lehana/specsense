@@ -9,6 +9,10 @@ It is an open-weight LoRA on **Qwen3.5-4B**. We built the training data with **A
 trained the model with **Adaption AutoScientist** for the *Adaptive Intelligence Challenge* (HackCulture x Adaption
 Labs, December 2026).
 
+[![SpecSense in 78 seconds: watch the explainer](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.jpg)](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4)
+
+*SpecSense in 78 seconds* · [watch](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4) · [Google Drive](https://drive.google.com/file/d/18sKjZvICVofxJVZMSmDZkza7ZiEJMaUg/view)
+
 | | Link |
 |---|---|
 | Model (Hugging Face) | [suleh/specsense-qwen3.5-4b](https://huggingface.co/suleh/specsense-qwen3.5-4b) |

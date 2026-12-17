@@ -65,8 +65,11 @@ both the same. SpecSense says colour is `must`, wattage is `near`, and the brand
 Built for the **Adaptive Intelligence Challenge** (HackCulture x Adaption Labs, December 2026). The training data
 was built with **Adaption Adaptive Data**, and the model was trained with **Adaption AutoScientist**.
 
+<video controls preload="metadata" width="100%" poster="https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.jpg" src="https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4"></video>
+
 | | |
 |---|---|
+| Explainer video (78 s) | [watch](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4) · [Google Drive](https://drive.google.com/file/d/18sKjZvICVofxJVZMSmDZkza7ZiEJMaUg/view) |
 | Code, scorer, reproduce | [github.com/paras-lehana/specsense](https://github.com/paras-lehana/specsense) |
 | Dataset | [suleh/specsense-buyer-queries](https://huggingface.co/datasets/suleh/specsense-buyer-queries) |
 | Kaggle model | [paraslehana/specsense](https://www.kaggle.com/models/paraslehana/specsense) |

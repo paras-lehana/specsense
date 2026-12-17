@@ -1,0 +1,34 @@
+# Private: plans, research, briefs, logs, papers, decks (hackathon skill, Part A2)
+docs/
+
+# Media and model weights live on Drive, never in git
+*.mp4
+*.mov
+*.webm
+*.pptx
+*.pdf
+*.safetensors
+*.gguf
+*.bin
+*.pt
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.env
+.env.*
+
+# Raw marketplace exports stay local; only processed, released data goes to HF/Kaggle
+data/real_raw/
+
+# Generated or local-only outputs (curated results live in results/)
+data/*
+!data/README.md
+/runs/
+/kaggle/
+/models/
+*.tgz
+/release/

@@ -1,0 +1,8 @@
+# data building, Adaption platform calls, releases
+adaption==0.21.0
+python-dotenv>=1.0
+huggingface_hub>=0.30
+kaggle>=1.7
+six            # kaggle CLI on Python 3.13+
+# inference / evaluation on a GPU (Kaggle installs these in the notebook)
+# transformers>=4.57  peft>=0.17  accelerate  torch

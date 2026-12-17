@@ -51,13 +51,17 @@ def main():
             "externalBaseModelUrl": "https://huggingface.co/Qwen/Qwen3.5-4B"}
     (stage / "model-instance-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     kaggle = str(Path(sys.executable).parent / "kaggle")
+    # UTF-8 mode: on Windows the Kaggle CLI otherwise reads the metadata as cp1252 and the page shows "â†’" for "→"
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     # run inside the folder with -p . : the Kaggle CLI mangles relative paths with "/" on Windows
-    r = subprocess.run([kaggle, "models", "instances", "create", "-p", "."], capture_output=True, text=True, cwd=stage)
+    r = subprocess.run([kaggle, "models", "instances", "create", "-p", "."], capture_output=True, text=True, cwd=stage,
+                       env=env, encoding="utf-8")
     print("Kaggle:", (r.stdout + r.stderr).strip()[-600:])
     if r.returncode != 0 or "exist" in (r.stdout + r.stderr).lower():  # instance exists: add a version instead
         r = subprocess.run([kaggle, "models", "instances", "versions", "create",
                             f"{meta['ownerSlug']}/specsense/transformers/{a.kaggle_instance}", "-p", ".",
-                            "-n", a.kaggle_notes], capture_output=True, text=True, cwd=stage)
+                            "-n", a.kaggle_notes], capture_output=True, text=True, cwd=stage,
+                           env=env, encoding="utf-8")
         print("Kaggle new version:", (r.stdout + r.stderr).strip()[-600:])
 
 

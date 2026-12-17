@@ -57,6 +57,8 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
    and synthetic, the filter box narrows the list (try `hp`), each card shows reference, base and SpecSense columns
    with must/near/prefer chips; at 390×844 the three columns stack and nothing overflows sideways.
 7. Visualize dashboard `https://specsense.adaptionlabs.app` opens without sign-in.
+8. The Kaggle model description and instance usage show `→` arrows, not `â†’` (encoding regression).
+9. The Explorer's "Pitch deck (PDF)" link opens the PDF (`space/SpecSense-deck.pdf`, uploaded to the Space, not git).
 
 ## Required Validation
 - `python -m specsense.eval.score data/synthetic/test.jsonl data/synthetic/test.jsonl` style self-check still gives
@@ -69,6 +71,8 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
 - Responses API latency swings from 7 s to 54 s per call under parallel load; `predict_hosted.py` streams results
   and takes `--limit`.
 - `kaggle kernels push` derives the slug from the title; keep them aligned.
+- Run the Kaggle CLI with `PYTHONUTF8=1` on Windows. Without it the CLI reads metadata JSON as cp1252 and the model
+  page shows `â†’` for `→` (happened on 2026-12-17; `publish.py` now sets it).
 - No PDF renderer on this PC; read PDFs with PyMuPDF in a scratch venv.
 - Kaggle allows 2 batch GPU sessions at once ("Maximum batch GPU session count of 2 reached"); queue the third.
   Batch kernels show no live log; the output (preds + `scores.json`) appears only when the run completes.

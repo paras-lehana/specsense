@@ -59,6 +59,9 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
 7. Visualize dashboard `https://specsense.adaptionlabs.app` opens without sign-in.
 8. The Kaggle model description and instance usage show `→` arrows, not `â†’` (encoding regression).
 9. The Explorer's "Pitch deck (PDF)" link opens the PDF (`space/SpecSense-deck.pdf`, uploaded to the Space, not git).
+10. The 78-s explainer plays on the Explorer (`#video`, also at 390 px), on the HF model card and from the README poster;
+    Kaggle's description links it. Video + poster live on the Space and Drive `gdrive:SpecSense/assets/video/` (never git);
+    the kit is in `docs/brag-output/work` (private) and Drive `…/video/kit/`.
 
 ## Required Validation
 - `python -m specsense.eval.score data/synthetic/test.jsonl data/synthetic/test.jsonl` style self-check still gives

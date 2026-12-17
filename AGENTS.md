@@ -21,8 +21,15 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
 - `specsense/data/build_final.py`: validates labelled rows → `data/final/{train.jsonl,test_real_silver.jsonl}`.
 - `specsense/eval/score.py`: metrics. `predict_hosted.py`: hosted reference models (Responses API).
   `kaggle_runner.py` + `build_kaggle_kernel.py`: one self-contained Kaggle GPU kernel for base vs adapter.
-- Releases: HF `suleh/specsense-qwen3.5-4b` (model), `suleh/specsense-buyer-queries` (dataset); Kaggle
-  `paraslehana/specsense` (model) and the eval notebooks.
+- Releases: HF `suleh/specsense-qwen3.5-4b` (model, **run C**, LR 1e-4; run B is its first commit `ceaafb8`),
+  ablations `suleh/specsense-qwen3.5-4b-lr1e-5` (run B) and `suleh/specsense-qwen3.5-4b-synthetic-only` (run A),
+  `suleh/specsense-buyer-queries` (dataset), Space `suleh/specsense-explorer` (static page built by
+  `space/build_examples.py`); Kaggle `paraslehana/specsense` (instance `qwen3-5-4b-lora`: v1 = run B, v2 = run C) and
+  eval notebooks `specsense-baseline-eval-qwen3-5-4b-zero-shot`, `specsense-eval-run-c-released`, ablations
+  `specsense-eval-qwen3-5-4b-lora` (run B) and `specsense-eval-synthetic-only-ablation` (run A); showcase notebooks
+  `specsense-showcase-run-a/-b`; Visualize dashboard `specsense.adaptionlabs.app`.
+- Which run is "released" is one constant: `RELEASED` / `RELEASED_DIR` in `specsense/eval/collect.py`. README results
+  (`readme_results.py`), model card (`model_card.py`), deck and Space all read it.
 
 ## Critical Project Rules
 - **Never name the marketplace that supplied the real queries, or its internal systems, hosts or category ids,
@@ -46,6 +53,10 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
 4. Kaggle eval notebook shows a completed run with `scores.json` in its output.
 5. GitHub `https://github.com/paras-lehana/specsense` README renders: links resolve, Mermaid diagram renders, results
    table filled.
+6. Explorer Space `https://huggingface.co/spaces/suleh/specsense-explorer`: the test selector switches between real
+   and synthetic, the filter box narrows the list (try `hp`), each card shows reference, base and SpecSense columns
+   with must/near/prefer chips; at 390×844 the three columns stack and nothing overflows sideways.
+7. Visualize dashboard `https://specsense.adaptionlabs.app` opens without sign-in.
 
 ## Required Validation
 - `python -m specsense.eval.score data/synthetic/test.jsonl data/synthetic/test.jsonl` style self-check still gives
@@ -59,3 +70,13 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
   and takes `--limit`.
 - `kaggle kernels push` derives the slug from the title; keep them aligned.
 - No PDF renderer on this PC; read PDFs with PyMuPDF in a scratch venv.
+- Kaggle allows 2 batch GPU sessions at once ("Maximum batch GPU session count of 2 reached"); queue the third.
+  Batch kernels show no live log; the output (preds + `scores.json`) appears only when the run completes.
+- HF Space `short_description` must be at most 60 characters or the upload is rejected.
+- The Chrome extension's browser cannot reach this PC's localhost; test pages on the real Space.
+- AutoScientist stops at the first iteration that clears `target_win_rate` (0.70 default for small models). Run B
+  stopped at LR 1e-5 and under-fit (`near` tier 2/67); run A missed at 1e-5 and its iteration 2 at 1e-4 won. Check
+  exact metrics, not only the win rate, and raise the target or set the learning rate when the first iteration is
+  "good enough".
+- Never hand-write model outputs in docs: the README/card example comes from the notebook's showcase step
+  (`showcase_specsense.jsonl`).

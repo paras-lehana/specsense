@@ -5,22 +5,25 @@ usage: python -m specsense.release.model_card --win-rate 0.69 --run-id <id> --ou
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from specsense.eval.collect import RELEASED  # noqa: E402
 COLS = [("strict_json", "Strict JSON"), ("schema_valid", "Schema valid"), ("value_f1", "Value F1"),
         ("key_synonym", "Key right (canonical or synonym)"), ("tier_acc", "Tier acc."), ("top1_acc", "Top-1 spec"),
         ("pair_order", "Pair order"), ("must_f1", "Must F1"), ("ungrounded", "Ungrounded ↓")]
 
 
 def table(scores, test):
-    rows = [r for r in scores if r["test"] == test]
+    rows = sorted((r for r in scores if r["test"] == test), key=lambda r: (r["model"] != RELEASED, r["sampled"], r["model"]))
     if not rows:
         return "_pending_"
     out = ["| Model | n | " + " | ".join(c for _, c in COLS) + " |", "|---|---|" + "---|" * len(COLS)]
     for r in rows:
-        name = f"**{r['model']}**" if r["model"].startswith("SpecSense 4B (run B") else r["model"]
+        name = f"**{r['model']}**" if r["model"] == RELEASED else r["model"]
         out.append(f"| {name} | {r['n']} | " + " | ".join("–" if r[k] is None else f"{r[k]:.1f}" for k, _ in COLS) + " |")
     return "\n".join(out)
 
@@ -72,13 +75,7 @@ was built with **Adaption Adaptive Data**, and the model was trained with **Adap
 
 ## Output
 
-```json
-{{"product": "led bulb", "category": "Lighting > LED Bulbs",
- "specs": [
-  {{"rank": 1, "key": "colour",  "value": "Red",   "match": "must",   "also_called": ["color", "light colour"]}},
-  {{"rank": 2, "key": "wattage", "value": "6 W",   "match": "near",   "also_called": ["watt", "power"]}},
-  {{"rank": 3, "key": "brand",   "value": "Syska", "match": "prefer", "also_called": ["make", "manufacturer"]}}]}}
-```
+{showcase}
 
 - `must`: a deal-breaker (a non-default colour, phase, voltage, size, motor HP, phone RAM, an "original" brand).
   Filter on it.
@@ -126,17 +123,21 @@ Use the instruction exactly as written: the model was trained on it. Decode gree
   - 993 are real buyer queries and product titles from a large Indian B2B marketplace. Adaption Adaptive Data
     labelled them under the SpecSense Blueprint (schema + 7 rules + 2 examples, no prompt rephrasing), and our
     validator checked them: it drops invented values, repairs ranks and canonicalises keys.
-- **Trainer:** Adaption AutoScientist, instruction tuning, base `Qwen/Qwen3.5-4B`. Starting recipe: LoRA r 32,
-  α 64, dropout 0, all attention and MLP projections, LR 1e-5, cosine (min ratio 0.1), warm-up 0.06, 4 epochs,
-  weight decay 0.01, loss on completions only. AutoScientist searched from that start and kept the checkpoint with
-  the best win rate.
+- **Trainer:** Adaption AutoScientist, instruction tuning, base `Qwen/Qwen3.5-4B`, loss on completions only.
+  {recipe}
 - **AutoScientist result:** {winrate}
-- **Compute:** 1× NVIDIA H100 80GB (Adaption), training and evaluation.
+- **Ablations** (same pipeline, one change each; scores in the tables below):
+  - [suleh/specsense-qwen3.5-4b-lr1e-5](https://huggingface.co/suleh/specsense-qwen3.5-4b-lr1e-5): the same rows at
+    learning rate 1e-5 (run B).
+  - [suleh/specsense-qwen3.5-4b-synthetic-only](https://huggingface.co/suleh/specsense-qwen3.5-4b-synthetic-only):
+    the 3,900 synthetic rows only, at 1e-4 (run A). AutoScientist found 1e-4 in run A's second iteration.
+- **Compute:** training on Adaption AutoScientist (the order summary lists 1× H100 80GB for training and its
+  evaluation); our exact evaluation on a free Kaggle notebook (2× T4, fp16).
 
 ## Evaluation
 
 All numbers are in %, from [`score.py`](https://github.com/paras-lehana/specsense/blob/main/specsense/eval/score.py).
-Base and SpecSense ran greedy on a Kaggle T4 with the same prompt. The hosted references ran on the first *n* rows
+Base and SpecSense ran greedy on Kaggle (2× T4, fp16) with the same prompt and `max_new_tokens` 512–640. The hosted references ran on the first *n* rows
 through the Adaption Responses API.
 
 - `Key right`: for matched values, the key is the canonical name or one of its synonyms.
@@ -158,7 +159,9 @@ through the Adaption Responses API.
 
 - Real data leans towards industrial motors and extrusion machinery; the synthetic set covers 26 product types.
 - The real test labels are silver, and `also_called` names are generated. Map them against your own spec master.
-- English and Hinglish only.
+- English and Hinglish only; Hinglish colour words are a known weak spot (`laal` came back as a colour temperature
+  in the showcase above).
+- Check predicted values against the query before filtering on them (1.4% of values on real queries are invented).
 - Category names follow the training labels, not a standard taxonomy such as UNSPSC or eCl@ss.
 
 ## Lineage
@@ -174,16 +177,59 @@ Apache-2.0 (adapter), following the base model. Dataset: CC BY 4.0.
 """
 
 
+def recipe(run: str) -> str:
+    st = json.loads((ROOT / f"runs/{run}_status.json").read_text(encoding="utf-8"))
+    h = st["best_hyperparams"]
+    ts = json.loads((ROOT / f"models/{run}/trainer_state.json").read_text(encoding="utf-8"))
+    logs = [x for x in ts["log_history"] if "loss" in x]
+    ev = [x for x in ts["log_history"] if "eval_loss" in x]
+    return (f"Recipe of the kept checkpoint: LoRA r {h['lora_r']:.0f}, α {h['lora_alpha']:.0f}, dropout {h['lora_dropout']:g}, "
+            f"on `q/k/v/o_proj` (the full-attention layers) and `gate/up/down_proj` (every layer); learning rate "
+            f"{h['learning_rate']:.0e}".replace("e-0", "e-") + f", {h['lr_scheduler_type']} to {h['min_lr_ratio']:g}×, warm-up {h['warmup_ratio']:g}, "
+            f"{h['n_epochs']:.0f} epochs, weight decay {h['weight_decay']:g}. {ts['global_step']} optimiser steps; training "
+            f"loss {logs[0]['loss']:.2f} → {logs[-1]['loss']:.2f}" + (f", eval loss {ev[-1]['eval_loss']:.2f}." if ev else "."))
+
+
+def pretty(o: dict) -> str:
+    head = {k: v for k, v in o.items() if k != "specs"}
+    specs = ",\n  ".join(json.dumps(x, ensure_ascii=False) for x in o.get("specs", []))
+    h = json.dumps(head, ensure_ascii=False)[:-1]
+    return h + ',\n "specs": [\n  ' + specs + "]}"
+
+
+def showcase(run_dir: str) -> str:
+    p = ROOT / run_dir / "showcase_specsense.jsonl"
+    if not p.exists():
+        return "_pending_"
+    rows = [json.loads(l) for l in p.open(encoding="utf-8") if l.strip()]
+    first = next(r for r in rows if r["query"] == "6w red syska led bulb")
+    o = json.loads(first["output"])
+    lines = ["The released model's own greedy output for `6w red syska led bulb` (from the Kaggle evaluation notebook, "
+             "not edited):", "", "```json", pretty(o), "```", "",
+             "More queries, same notebook (rank. key = value, tier):", "", "| Query | SpecSense output |", "|---|---|"]
+    for r in rows[1:]:
+        try:
+            o = json.loads(r["output"])
+            cell = "<br>".join(f"{x.get('rank', i + 1)}. {x.get('key')} = {x.get('value')}, **{x.get('match')}**"
+                               for i, x in enumerate(o.get("specs", [])))
+        except Exception:
+            cell = "(not valid JSON)"
+        lines.append(f"| `{r['query']}` | {cell} |")
+    return "\n".join(lines)
+
+
 def main():
+    from specsense.eval.collect import RELEASED_DIR
     ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default="runC", help="runs/<run>_status.json + models/<run>/trainer_state.json")
     ap.add_argument("--win-rate", default="")
     ap.add_argument("--notebooks", default="see the GitHub README")
     ap.add_argument("--out", default="release/hf_model/README.md")
     a = ap.parse_args()
     p = ROOT / "results/scores.json"
     scores = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
-    card = CARD.format(notebooks=a.notebooks, winrate=a.win_rate or "pending",
-                       t_syn=table(scores, "synthetic"), t_real=table(scores, "real"))
+    card = CARD.format(notebooks=a.notebooks, winrate=a.win_rate or "pending", recipe=recipe(a.run),
+                       showcase=showcase(RELEASED_DIR), t_syn=table(scores, "synthetic"), t_real=table(scores, "real"))
     out = ROOT / a.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(card, encoding="utf-8")

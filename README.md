@@ -12,9 +12,12 @@ Labs, December 2026).
 | | Link |
 |---|---|
 | Model (Hugging Face) | [suleh/specsense-qwen3.5-4b](https://huggingface.co/suleh/specsense-qwen3.5-4b) |
-| Model (Kaggle) | [paraslehana/specsense](https://www.kaggle.com/models/paraslehana/specsense) |
+| Model (Kaggle) | [paraslehana/specsense](https://www.kaggle.com/models/paraslehana/specsense/Transformers/qwen3-5-4b-lora) |
 | Dataset (Hugging Face) | [suleh/specsense-buyer-queries](https://huggingface.co/datasets/suleh/specsense-buyer-queries) |
-| Evaluation notebooks (Kaggle, GPU) | [baseline](https://www.kaggle.com/code/paraslehana/specsense-baseline-eval-qwen3-5-4b-zero-shot) |
+| Evaluation notebooks (Kaggle, GPU) | [base model](https://www.kaggle.com/code/paraslehana/specsense-baseline-eval-qwen3-5-4b-zero-shot) · [SpecSense, released](https://www.kaggle.com/code/paraslehana/specsense-eval-run-c-released) · ablations: [LR 1e-5](https://www.kaggle.com/code/paraslehana/specsense-eval-qwen3-5-4b-lora), [synthetic only](https://www.kaggle.com/code/paraslehana/specsense-eval-synthetic-only-ablation) |
+| Ablation adapters (Hugging Face) | [learning rate 1e-5](https://huggingface.co/suleh/specsense-qwen3.5-4b-lr1e-5) · [synthetic data only](https://huggingface.co/suleh/specsense-qwen3.5-4b-synthetic-only) |
+| Explorer (browse test outputs) | [suleh/specsense-explorer](https://huggingface.co/spaces/suleh/specsense-explorer) |
+| Dataset dashboard (Adaption Visualize) | [specsense.adaptionlabs.app](https://specsense.adaptionlabs.app) |
 | Results | [`results/`](results/) |
 
 ## The problem
@@ -36,17 +39,31 @@ its answer in code fences and invented its own nested format (see [Results](#res
 
 ## What SpecSense returns
 
-```text
-Query: 6w red syska led bulb
-```
+<!-- SHOWCASE:START -->
+The released model's own greedy output for `6w red syska led bulb` (from the Kaggle evaluation notebook, not edited):
 
 ```json
 {"product": "led bulb", "category": "Lighting > LED Bulbs",
  "specs": [
-  {"rank": 1, "key": "colour",  "value": "Red",   "match": "must",   "also_called": ["color", "light colour"]},
-  {"rank": 2, "key": "wattage", "value": "6 W",   "match": "near",   "also_called": ["watt", "power", "power consumption"]},
-  {"rank": 3, "key": "brand",   "value": "Syska", "match": "prefer", "also_called": ["make", "manufacturer"]}]}
+  {"rank": 1, "key": "colour", "value": "Red", "match": "must", "also_called": ["color", "light colour"]},
+  {"rank": 2, "key": "wattage", "value": "6 W", "match": "near", "also_called": ["power", "watt"]},
+  {"rank": 3, "key": "brand", "value": "Syska", "match": "prefer", "also_called": ["make", "manufacturer"]}]}
 ```
+
+More queries, same notebook (rank. key = value, tier):
+
+| Query | SpecSense output |
+|---|---|
+| `red led bulb around 7w` | 1. colour = Red, **must**<br>2. wattage = 7 W, **near** |
+| `3 phase 5hp motor 1440 rpm` | 1. power = 5 HP, **must**<br>2. phase = Three Phase, **must**<br>3. speed = 1440 RPM, **must** |
+| `8gb 128gb samsung phone` | 1. brand = Samsung, **must**<br>2. ram = 8 GB, **must**<br>3. internal storage = 128 GB, **must** |
+| `laal 9w led bulb chahiye` | 1. colour temperature = Warm White (3000K), **must**<br>2. wattage = 9 W, **near** |
+| `3 phase wali 2hp motor chahiye` | 1. power = 2 HP, **must**<br>2. phase = Three Phase, **must** |
+| `original bosch 12v 7ah battery` | 1. voltage = 12 V, **must**<br>2. capacity = 7 Ah, **near**<br>3. brand = Bosch, **must** |
+| `approx 40 m head 1 hp submersible pump` | 1. power = 1 HP, **must**<br>2. head = 40 m, **near** |
+| `polycab 4 core copper wire 45 mtr` | 1. number of cores = 4 Core, **must**<br>2. conductor material = Copper, **must**<br>3. brand = Polycab, **prefer**<br>4. length = 45 m, **prefer** |
+| `6202 open nbc bearing` | 1. bearing number = 6202, **must**<br>2. seal type = Open, **must**<br>3. brand = NBC, **prefer** |
+<!-- SHOWCASE:END -->
 
 | Field | Meaning |
 |---|---|
@@ -96,9 +113,13 @@ flowchart LR
 3. **Validation, not trust.** [`build_final.py`](specsense/data/build_final.py) parses every label, repairs order and
    rank, drops any spec whose value is not in the query (no invented values), and maps key variants to one name
    (`color` → `colour`, `rpm` → `speed`). Every drop is counted in `validation_report.json`.
-4. **AutoScientist.** The training set was uploaded raw and trained with AutoScientist's own recipe for Qwen3.5-4B
-   (LoRA r32 / α64, 4 epochs, cosine). AutoScientist judges each iteration by **win rate against the base model** and
-   keeps the best checkpoint.
+4. **AutoScientist.** AutoScientist trains Qwen3.5-4B with LoRA (r32 / α64, 4 epochs, cosine), judges each
+   iteration by **win rate against the base model**, and keeps the best checkpoint. We ran it three times:
+   - **Run A**, synthetic rows only. Iteration 1 (learning rate 1e-5) missed the 0.70 target, so AutoScientist moved
+     to 1e-4 for iteration 2 and reached a 0.82 win rate.
+   - **Run B**, the full 4,893 rows. Iteration 1 at 1e-5 cleared the target (0.74) and the loop stopped there. Exact
+     evaluation showed it had learned the format but almost never used the `near` tier.
+   - **Run C, released**: the full rows at the 1e-4 that AutoScientist found in run A.
 5. **Exact evaluation on Kaggle.** [`kaggle_runner.py`](specsense/eval/kaggle_runner.py) loads the base model with and
    without the adapter on a Kaggle GPU and scores both test sets with [`score.py`](specsense/eval/score.py).
 
@@ -116,10 +137,90 @@ removed (200 → 199).
 
 ## Results
 
-> Filled in from [`results/scores.json`](results/scores.json) as each run finishes. Every number here is produced by
-> [`score.py`](specsense/eval/score.py) on the files in the HF dataset.
+Every number below is written by [`readme_results.py`](specsense/eval/readme_results.py) from
+[`results/scores.json`](results/scores.json). That file comes from [`score.py`](specsense/eval/score.py), run over the
+saved predictions in `runs/` and the test files in the HF dataset.
 
-**Pending: the base-model, SpecSense and hosted-reference runs are in progress.**
+<!-- RESULTS:START -->
+
+On the **400 held-out gold queries**, training moved Qwen3.5-4B from **22.6% → 85.2%** on putting the right spec first and from **12.0% → 91.7%** on deal-breaker F1. Schema-valid output went from 0.0% to 99.2%.
+
+The reference point is **Gemma 4 31B given our full 3.7k-character rulebook and two examples on every call**. On the same 150 gold rows it scores 59.4% top-1 and 67.6% deal-breaker F1; SpecSense scores 81.8% and 91.0% with 4B parameters and a one-paragraph prompt. Without the rulebook, Gemma 4 31B produced schema-valid output for 1.3% of queries.
+
+On the **199 real buyer queries** (silver labels), top-1 went from 41.3% → 75.4% and deal-breaker F1 from 9.3% → 76.5%. Here the 31B reference is still ahead: on the same 100 rows it scores 76.1% top-1 against SpecSense's 68.5%. It reads the same rulebook that produced these silver labels, so treat it as an upper reference.
+
+**What mattered.** Each ablation changes one thing against the released run C:
+
+- **Learning rate** (same 4,893 rows): run B at 1e-5 vs run C at 1e-4. Gold top-1 51.9% → 85.2%, tier accuracy 75.8% → 95.3%. AutoScientist found 1e-4 itself (run A, iteration 2); run B stopped at its first iteration because 1e-5 already cleared the 0.70 win-rate target.
+- **Real queries** (same learning rate): run A trained on synthetic rows only vs run C with 993 real rows added. Real-query top-1 43.6% → 75.4%, deal-breaker F1 50.9% → 76.5%, invented values 18.2% → 1.4%.
+
+### Held-out synthetic test (400 rows, rule-labelled gold)
+
+| Model | n | Schema valid | Spec value F1 | Key right | Tier right | Top-1 spec | Pair order | Deal-breaker F1 | Invented ↓ |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| **SpecSense 4B (run C, released)** | 400 | 99.2 | 94.4 | 98.2 | 95.3 | 85.2 | 94.4 | 91.7 | 6.2 |
+| SpecSense 4B, LR 1e-5 (run B) | 400 | 98.2 | 72.3 | 89.2 | 75.8 | 51.9 | 70.5 | 63.8 | 7.0 |
+| SpecSense 4B, synthetic only (run A) | 400 | 97.0 | 95.4 | 98.8 | 96.1 | 86.0 | 94.2 | 93.6 | 7.3 |
+| Qwen3.5-4B base (zero-shot) | 400 | 0.0 | 44.6 | 0.6 | 10.6 | 22.6 | 41.2 | 12.0 | 9.4 |
+| Gemma 4 31B + full Blueprint | 150 | 99.3 | 77.5 | 91.8 | 86.4 | 59.4 | 93.5 | 67.6 | 2.5 |
+| Gemma 4 31B, short instruction | 150 | 1.3 | 2.8 | 0.0 | 60.0 | 1.4 | 25.0 | 4.5 | 0.3 |
+| Qwen4 35B-A3B, short instruction | 150 | 0.0 | 38.1 | 15.3 | 69.4 | 23.1 | 59.0 | 33.2 | 11.9 |
+
+### Real buyer queries (199 rows, silver labels)
+
+| Model | n | Schema valid | Spec value F1 | Key right | Tier right | Top-1 spec | Pair order | Deal-breaker F1 | Invented ↓ |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| **SpecSense 4B (run C, released)** | 199 | 98.0 | 81.4 | 92.1 | 94.9 | 75.4 | 96.3 | 76.5 | 1.4 |
+| SpecSense 4B, LR 1e-5 (run B) | 199 | 100.0 | 72.9 | 88.6 | 86.1 | 67.6 | 79.4 | 69.2 | 5.7 |
+| SpecSense 4B, synthetic only (run A) | 199 | 83.4 | 60.7 | 86.4 | 86.7 | 43.6 | 68.8 | 50.9 | 18.2 |
+| Qwen3.5-4B base (zero-shot) | 199 | 0.0 | 41.4 | 13.4 | 7.8 | 41.3 | 60.0 | 9.3 | 25.6 |
+| Gemma 4 31B + full Blueprint | 100 | 99.0 | 84.0 | 95.2 | 96.3 | 76.1 | 100.0 | 78.8 | 0.5 |
+
+### Like-for-like with the 31B reference (only the rows it was run on)
+
+Synthetic gold:
+
+| Model | n | Schema valid | Spec value F1 | Key right | Tier right | Top-1 spec | Pair order | Deal-breaker F1 | Invented ↓ |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| **SpecSense 4B (run C, released)** | 150 | 98.7 | 93.5 | 97.8 | 96.0 | 81.8 | 93.4 | 91.0 | 6.4 |
+| SpecSense 4B, LR 1e-5 (run B) | 150 | 99.3 | 72.5 | 88.4 | 75.5 | 51.7 | 74.1 | 62.6 | 9.8 |
+| SpecSense 4B, synthetic only (run A) | 150 | 95.3 | 94.2 | 98.5 | 96.9 | 82.5 | 93.0 | 93.0 | 8.6 |
+| Qwen3.5-4B base (zero-shot) | 150 | 0.0 | 43.3 | 0.6 | 7.6 | 16.8 | 44.6 | 8.0 | 13.0 |
+| Gemma 4 31B + full Blueprint | 150 | 99.3 | 77.5 | 91.8 | 86.4 | 59.4 | 93.5 | 67.6 | 2.5 |
+
+Real, silver:
+
+| Model | n | Schema valid | Spec value F1 | Key right | Tier right | Top-1 spec | Pair order | Deal-breaker F1 | Invented ↓ |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| **SpecSense 4B (run C, released)** | 100 | 99.0 | 78.2 | 93.8 | 93.8 | 68.5 | 96.5 | 73.2 | 1.9 |
+| SpecSense 4B, LR 1e-5 (run B) | 100 | 100.0 | 71.9 | 88.8 | 86.3 | 65.2 | 85.2 | 66.9 | 5.1 |
+| SpecSense 4B, synthetic only (run A) | 100 | 80.0 | 58.3 | 86.3 | 87.1 | 41.3 | 67.9 | 49.3 | 18.9 |
+| Qwen3.5-4B base (zero-shot) | 100 | 0.0 | 41.7 | 13.4 | 6.7 | 43.5 | 63.6 | 7.2 | 26.1 |
+| Gemma 4 31B + full Blueprint | 100 | 99.0 | 84.0 | 95.2 | 96.3 | 76.1 | 100.0 | 78.8 | 0.5 |
+
+All values in %. Bold = the released model. `Invented`: predicted values not found in the query (lower is
+better). Hosted references ran on the first *n* rows only. Full table with every metric:
+[`results/README.md`](results/README.md).
+
+<!-- RESULTS:END -->
+
+How to read these numbers:
+
+- **Same prompt for every model.** The base model and SpecSense get the same one-paragraph instruction and decode
+  greedily on Kaggle (2× T4, fp16). The base had 640 new tokens and SpecSense 512, and the base never ran out (99.8%
+  of its outputs are complete JSON).
+- **The base model writes JSON, but not ours.** It names the key `canonical_name` instead of `key` and gives a tier
+  (`match`) for only 13% of its specs and a `rank` for almost none, so `schema_valid` is 0 and key and tier scores
+  are near zero. The value and order metrics still read the spec list it returns, so it gets credit for every value
+  it finds.
+- **The real test is silver.** Adaptive Data labelled it under the same Blueprint that labelled the real training
+  rows, and our validator checked it. A model that agrees with that labeller scores high. "Gemma 4 31B + full
+  Blueprint" is close to the labeller's own setup, so treat its real-test row as an upper reference, not a rival.
+  The synthetic test is rule gold and independent of any LLM.
+- **Hosted references are samples.** They ran through the Adaption Responses API at 7–54 s per call, so only the
+  first 100–150 rows were scored.
+- **One query fewer on the real test.** The base notebook ran before we removed a real test query that also appeared
+  in training (200 → 199). `collect.py` re-scores every model on the same 199 rows.
 
 Metrics, all in %:
 
@@ -182,9 +283,10 @@ python -m specsense.adaption.run upload-label data/real/to_label_train.csv --est
 python -m specsense.adaption.run upload-label data/real/to_label_train.csv
 python -m specsense.adaption.run download <adapted_dataset_id> data/labelled/real_train.jsonl
 python -m specsense.data.build_final --labelled data/labelled/real_train.jsonl --test-labelled data/labelled/real_test.jsonl
-# 3. train with AutoScientist (we launched from the app to see the order summary; the API call is the same)
+# 3. train with AutoScientist (runs A and B were launched from the app; run C, released, with this call)
 python -m specsense.adaption.run upload-raw data/final/train.jsonl
-python -m specsense.adaption.run train <dataset_id> --model Qwen/Qwen3.5-4B
+python -m specsense.adaption.run train <dataset_id> --model Qwen/Qwen3.5-4B --lr 1e-4 --iters 1 --target 0.9
+python -m specsense.adaption.run download-model <run_id> models/runC.tgz
 # 4. evaluate on a Kaggle GPU (base and SpecSense), then score locally
 python -m specsense.eval.build_kaggle_kernel --modes base,specsense --adapter suleh/specsense-qwen3.5-4b
 kaggle kernels push -p kaggle/specsense-eval
@@ -214,7 +316,12 @@ Those runs also taught us three lessons that shaped SpecSense:
 - The real test labels are silver (LLM + validator), not human-checked.
 - `also_called` lists are learned, not looked up. Treat them as candidates to map against your own spec master.
 - English and Hinglish only. Other Indian languages are future work (Adaptive Data's translate step is the planned
-  route).
+  route). Hinglish colour words are a known weak spot: in the showcase above, `laal` (red) came back as a colour
+  temperature.
+- 1.4% of predicted values on real queries are not in the query (invented). Check values against the query before
+  filtering on them, as our validator does.
+- Adaption lists a commercial licence for checkpoints under its Enterprise plan; check Adaption's terms before
+  commercial use of the weights.
 
 ## License
 

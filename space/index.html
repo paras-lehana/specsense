@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpecSense explorer: what the buyer will not compromise on</title>
+<meta name="description" content="Browse held-out buyer queries and compare Qwen3.5-4B base with SpecSense: specs ranked must, near, prefer.">
+<style>
+  :root { --ink:#191919; --ink2:#5c5c5c; --line:#e3e6ea; --bg:#f7f8fa; --card:#fff; --blue:#257de0;
+          --must:#b42324; --mustbg:#fdeeee; --near:#8a5a00; --nearbg:#fff4dc; --prefer:#1b64be; --preferbg:#eaf2fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0f1720; color:#e6edf3; padding:28px 20px 22px; }
+  header .wrap, main { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:28px; letter-spacing:-.01em; }
+  header p { margin:0; color:#9fb3c8; max-width:760px; }
+  header nav { margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+  header nav a { color:#e6edf3; text-decoration:none; border:1px solid #2c3a4a; border-radius:999px; padding:6px 12px; font-size:14px; }
+  header nav a:hover, header nav a:focus-visible { border-color:#7fb4f0; outline:none; }
+  main { padding:18px 16px 40px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  .controls label { font-size:14px; color:var(--ink2); }
+  select, input[type=search] { font:inherit; padding:8px 10px; border:1px solid #c9ced6; border-radius:8px; background:#fff; min-height:40px; }
+  input[type=search] { flex:1; min-width:200px; }
+  .count { font-size:14px; color:var(--ink2); }
+  .q { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .q h2 { margin:0 0 10px; font-size:18px; font-family:ui-monospace,Consolas,monospace; font-weight:600; word-break:break-word; }
+  .q h2 small { font-family:system-ui,sans-serif; font-weight:400; color:var(--ink2); font-size:13px; margin-left:8px; }
+  .cols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
+  .col h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); }
+  .col.ours { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) inset; }
+  .col.ours h3 { color:var(--blue); }
+  .prod { font-size:14px; margin-bottom:6px; }
+  .prod b { font-weight:600; }
+  ol { margin:0; padding-left:20px; }
+  li { margin:3px 0; font-size:14px; }
+  .chip { display:inline-block; font-size:12px; font-weight:600; padding:1px 7px; border-radius:999px; margin-right:6px; }
+  .must { color:var(--must); background:var(--mustbg); } .near { color:var(--near); background:var(--nearbg); }
+  .prefer { color:var(--prefer); background:var(--preferbg); }
+  .k { color:var(--ink2); } .aka { color:var(--ink2); font-size:12px; }
+  .bad { color:#8a2a1c; font-size:13px; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:#f4f5f7; border-radius:6px; padding:6px; margin:0; max-height:220px; overflow:auto; }
+  footer { max-width:1100px; margin:0 auto; padding:0 16px 30px; color:var(--ink2); font-size:13px; }
+  @media (max-width:820px) { .cols { grid-template-columns:1fr; } h1 { font-size:23px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>SpecSense explorer</h1>
+  <p>Held-out buyer queries from the evaluation run. Each spec is ranked by what the buyer will not compromise on:
+     <span class="chip must">must</span> filter on it, <span class="chip near">near</span> a step up or down is fine,
+     <span class="chip prefer">prefer</span> nice to have. Outputs are the real greedy outputs scored in the evaluation; nothing here is re-run or edited.</p>
+  <nav aria-label="Project links">
+    <a href="https://huggingface.co/suleh/specsense-qwen3.5-4b">Model (HF)</a>
+    <a href="https://www.kaggle.com/models/paraslehana/specsense">Model (Kaggle)</a>
+    <a href="https://huggingface.co/datasets/suleh/specsense-buyer-queries">Dataset</a>
+    <a href="https://github.com/paras-lehana/specsense">Code &amp; results</a>
+    <a href="https://specsense.adaptionlabs.app">Visualize dashboard</a>
+    <a href="SpecSense-deck.pdf">Pitch deck (PDF)</a>
+  </nav>
+</div></header>
+<main>
+  <div class="controls">
+    <label for="test">Test set</label>
+    <select id="test"><option value="real">Real buyer queries (silver)</option><option value="synthetic">Synthetic (gold)</option></select>
+    <input id="find" type="search" placeholder="Filter queries, e.g. motor, laal, 8gb" aria-label="Filter queries">
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <div id="list"></div>
+</main>
+<footer>SpecSense: LoRA on Qwen3.5-4B, data built with Adaption Adaptive Data, trained with Adaption AutoScientist.
+  Built for the Adaptive Intelligence Challenge (HackCulture x Adaption Labs), December 2026.</footer>
+<script src="examples.js"></script>
+<script>
+(function () {
+  const D = window.SPECSENSE_EXAMPLES || {real: [], synthetic: []};
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  function parse(t) {
+    if (!t) return null;
+    let s = String(t).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "");
+    const a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if (a < 0 || b <= a) return null;
+    try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+  }
+  function render(raw, title, cls) {
+    const o = typeof raw === "string" ? parse(raw) : raw;
+    let h = `<div class="col ${cls}"><h3>${esc(title)}</h3>`;
+    if (!o || !Array.isArray(o.specs)) {
+      h += `<p class="bad">Not in the SpecSense format</p><pre>${esc(String(raw || "(empty)").slice(0, 600))}</pre></div>`;
+      return h;
+    }
+    h += `<div class="prod"><b>${esc(o.product)}</b> <span class="k">· ${esc(o.category)}</span></div>`;
+    if (!o.specs.length) h += `<p class="k">No specs in the query.</p>`;
+    h += "<ol>" + o.specs.map(s => {
+      const m = ["must","near","prefer"].includes(s.match) ? s.match : "";
+      const aka = Array.isArray(s.also_called) && s.also_called.length ? ` <span class="aka">aka ${esc(s.also_called.slice(0,3).join(", "))}</span>` : "";
+      if (!s || typeof s !== "object") return `<li>${esc(String(s))}</li>`;
+      const key = s.key || s.canonical_name || s.name || "?";
+      return `<li><span class="chip ${m}">${esc(s.match || "no tier")}</span><span class="k">${esc(key)}:</span> ${esc(s.value)}${aka}</li>`;
+    }).join("") + "</ol>";
+    if (o.qty) h += `<div class="k">qty: ${esc(o.qty)}</div>`;
+    if (o.city) h += `<div class="k">city: ${esc(o.city)}</div>`;
+    return h + "</div>";
+  }
+  const list = document.getElementById("list"), sel = document.getElementById("test"),
+        find = document.getElementById("find"), count = document.getElementById("count");
+  function draw() {
+    const q = find.value.trim().toLowerCase();
+    const rows = (D[sel.value] || []).filter(r => !q || r.query.toLowerCase().includes(q));
+    count.textContent = `${rows.length} queries`;
+    list.innerHTML = rows.slice(0, 120).map(r => `<section class="q"><h2>${esc(r.query)}<small>${esc(r.source || "")}</small></h2>
+      <div class="cols">${render(r.gold, sel.value === "real" ? "Reference (silver)" : "Reference (gold)", "")}
+      ${render(r.base, "Qwen3.5-4B base", "")}${render(r.specsense, "SpecSense 4B", "ours")}</div></section>`).join("");
+  }
+  sel.addEventListener("change", draw); find.addEventListener("input", draw); draw();
+})();
+</script>
+</body>
+</html>

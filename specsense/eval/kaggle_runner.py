@@ -19,6 +19,11 @@ ADAPTER = os.environ.get("SPECSENSE_ADAPTER", "__ADAPTER__")      # HF repo of t
 MODES = os.environ.get("SPECSENSE_MODES", "__MODES__").split(",")  # e.g. "base,specsense"
 DATA_REPO = "suleh/specsense-buyer-queries"
 TESTS = {"synthetic": "synthetic/test.jsonl", "real": "real/test_real_silver.jsonl"}
+RUN_TESTS = [t for t in os.environ.get("SPECSENSE_TESTS", "__TESTS__").split(",") if t]
+# the queries used in the README, model card and pitch: their real outputs are saved, never written by hand
+SHOWCASE = ["6w red syska led bulb", "red led bulb around 7w", "3 phase 5hp motor 1440 rpm", "8gb 128gb samsung phone",
+            "laal 9w led bulb chahiye", "3 phase wali 2hp motor chahiye", "original bosch 12v 7ah battery",
+            "approx 40 m head 1 hp submersible pump", "polycab 4 core copper wire 45 mtr", "6202 open nbc bearing"]
 LIMIT = int(os.environ.get("SPECSENSE_LIMIT", "__LIMIT__"))
 BATCH = 16
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
@@ -34,7 +39,7 @@ def load_tests():
             continue
         rows = [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
         sets[name] = rows[:LIMIT] if LIMIT > 0 else rows
-    return sets
+    return {k: v for k, v in sets.items() if k in RUN_TESTS}
 
 
 def generate(model, tok, rows):
@@ -46,7 +51,7 @@ def generate(model, tok, rows):
                                          add_generation_prompt=True, enable_thinking=False) for r in chunk]
         enc = tok(texts, return_tensors="pt", padding=True).to(model.device)
         with torch.no_grad():
-            out = model.generate(**enc, max_new_tokens=640, do_sample=False, pad_token_id=tok.pad_token_id)
+            out = model.generate(**enc, max_new_tokens=int(os.environ.get("SPECSENSE_MAX_NEW", "__MAXNEW__")), do_sample=False, pad_token_id=tok.pad_token_id)
         for r, o in zip(chunk, out):
             preds.append({"id": r["id"], "output": tok.decode(o[enc["input_ids"].shape[1]:], skip_special_tokens=True)})
         print(f"  {i + len(chunk)}/{len(rows)}", flush=True)
@@ -73,6 +78,11 @@ def main():
             print(f"LoRA check: {len(lb)} lora_B tensors, {nz} non-zero", flush=True)
             if not lb or nz == 0:
                 raise SystemExit("adapter did not load (all lora_B are zero): key layout mismatch")
+        show = [{"id": f"show-{i}", "query": q, "prompt": build_prompt(q)} for i, q in enumerate(SHOWCASE)]
+        with open(f"{OUT}/showcase_{mode}.jsonl", "w", encoding="utf-8") as f:
+            for r, p in zip(show, generate(model, tok, show)):
+                f.write(json.dumps({"query": r["query"], "output": p["output"]}, ensure_ascii=False) + "\n")
+                print("SHOWCASE", r["query"], "=>", p["output"].replace("\n", " ")[:400], flush=True)
         for name, rows in sets.items():
             t0 = time.time()
             preds = generate(model, tok, rows)

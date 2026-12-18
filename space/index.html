@@ -171,7 +171,10 @@
       const r = C[k];
       return `<span>${esc(lab)}</span><div class="bars">${bar("hi", r["acc_conf_ge_0.9"], r["n_ge_0.9"], lab + ", sure")}${bar("lo", r["acc_conf_lt_0.9"], r["n_lt_0.9"], lab + ", unsure")}</div>`;
     }).join("");
-    document.getElementById("calnote").textContent = `Run ${C.run}, every spec it predicted on the five tests (checked gold). ` +
+    const tnames = {broad_checked: "broad", hard_checked: "hard", hindi_checked: "Hindi", universe_checked: "universe",
+                    amazon_checked: "Amazon", real: "real", synthetic: "synthetic"};
+    const tl = String(C.tests || "").split(",").filter(Boolean).map(t => tnames[t] || t);
+    document.getElementById("calnote").textContent = `Run ${C.run}, every spec it predicted on the ${tl.length ? tl.join(", ") + " tests" : "tests"} (agent-checked gold). ` +
       `Expected calibration error: value ${C.value.ece}, tier ${C.tier.ece}, name ${C.name.ece}, first spec ${C.first.ece} (0 = perfectly calibrated); ` +
       `like most fine-tuned models it is over-confident, so use the percentages to rank and triage.`;
     document.getElementById("calib-sec").hidden = false;

@@ -91,39 +91,43 @@ RUNS = {
               change="N's recipe on Qwen3.5-9B", question="Size study",
               lesson="89.8 = N exactly; lower eval loss bought wording, not correct specs", kernel="specsense-v2-eval-p"),
     "R": dict(phase="v3", date="2026-12-18", base="Qwen3.5-4B", fmt="compact", rows=11429, epochs=8, lr="1e-4",
-              run_id="9232e3a9-ccb1-4f02-b3fc-ff1bbe6872d0", win=None, parent="N",
+              run_id="9232e3a9-ccb1-4f02-b3fc-ff1bbe6872d0", win=0.6225, parent="N",
               change="N's data with the critic's label-error patterns fixed by rule (339 rows)",
               question="Do the labeller's systematic errors cost accuracy?",
               lesson="No measurable change (-0.4, CI -1.1 to +0.2): closer to the checked gold, -1.9 on the real test "
                      "whose silver labels keep the removed patterns",
               kernel="specsense-v3-eval-r"),
     "S": dict(phase="v3", date="2026-12-18", base="Qwen3.5-4B", fmt="compact", rows=11429, epochs=8, lr="2e-4",
-              run_id="e488bc40-7499-40ec-9944-a80c1b78b537", win=None, parent="R",
+              run_id="e488bc40-7499-40ec-9944-a80c1b78b537", win=0.5833, parent="R",
               change="R's data and epochs at twice the learning rate (2e-4)",
               question="Learning-rate study: is 1e-4 still right at 8 epochs?",
               lesson="Tie with R (+0.1, CI -0.6 to +0.7): 2e-4 fits the rule-made synthetic rows harder (+1.5) and "
                      "over-fits by the end (eval loss 0.041 to 0.052); keep 1e-4",
               kernel="specsense-v3-eval-s"),
     "T": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=13037, epochs=8, lr="1e-4",
-              run_id="e5c9c844-4e45-4563-9619-a3b8b0b066cd", win=None, parent="R",
+              run_id="e5c9c844-4e45-4563-9619-a3b8b0b066cd", win=0.6176, parent="R",
               change="R's data + 1,618 invented queries across 12 industries (phones, laptops, shoes, food, home, "
                      "tools, beauty, scooters, audio, industrial), each industry seeded with its own confusions "
                      "(RAM vs storage on phones, RAM vs SSD on laptops, UK vs US vs EU shoe sizes)",
               question="Does the model reach the full product universe, beyond the marketplace's industries?",
-              lesson="Yes: unseen consumer products 76.7 to 81.5 (vs N, +4.8, CI +3.3 to +6.6), largest on "
-                     "computers, beauty and the industrial long tail; the v2 tests hold (-0.3 vs R, noise)",
+              lesson="Yes: unseen products 76.5 to 81.5 (+5.0 vs R, CI +3.4 to +6.8), largest on computers, "
+                     "beauty and the industrial long tail; the v2 tests hold (-0.3, noise)",
               kernel="specsense-v3-eval-t"),
     "U": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=16107, epochs=8, lr="1e-4",
-              run_id="50d333cc-7ab7-497c-8fa3-493f836d52c4", win=None, parent="T",
+              run_id="50d333cc-7ab7-497c-8fa3-493f836d52c4", win=0.5341, parent="T",
               change="T's data + 3,070 real English shopping queries (Amazon ESCI train split) labelled under our "
                      "Blueprint",
               question="Do real web-shop queries from another market add to the invented ones?",
-              lesson="_pending_", kernel="specsense-v3-eval-u"),
+              lesson="They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 "
+                     "(CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N",
+              kernel="specsense-v3-eval-u"),
     "V": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=16107, epochs=10, lr="1e-4",
-              run_id="94de0104-91a6-4f36-8149-6f04fba0c68a", win=None, parent="U",
+              run_id="94de0104-91a6-4f36-8149-6f04fba0c68a", win=0.554, parent="U",
               change="U's data at 10 epochs",
               question="With 41% more rows than N, is 8 epochs still enough?",
-              lesson="_pending_", kernel="specsense-v3-eval-v"),
+              lesson="No: a tie (-0.2, CI -0.7 to +0.4); Amazon +0.9 but Hindi -3.2 (CI -6.0 to -0.4), and eval loss "
+                     "rises to 0.079 by the end: it over-fits, 8 epochs stays",
+              kernel="specsense-v3-eval-v"),
 }
 ORDER = list(RUNS)
 

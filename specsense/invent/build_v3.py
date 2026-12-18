@@ -1,6 +1,7 @@
 """Assemble the v3 data: the universe test (products held out of training), the Amazon test, and the training set.
 
 usage: python -m specsense.invent.build_v3 [--universe runs/v3/label/u_canon.jsonl] [--esci runs/v3/esci/canon.jsonl] \
+           [--universe2 runs/v3/label/w_canon.jsonl] [--extra runs/v3/label/d_canon.jsonl] \
            --base data/v3_R_v1/train.jsonl --out data/v3_U_v1 [--per-industry 2] [--no-tests]
 - every new row goes through clean_labels (the critic's error patterns, fixed by rule)
 - universe test: per industry, the products with the most invented rows among those that appear at most twice in the
@@ -52,6 +53,8 @@ def main():
     ap.add_argument("--universe", default="", help="labelled universe rows; empty = no universe rows")
     ap.add_argument("--esci", default="", help="labelled ESCI rows; empty = no Amazon rows (run T)")
     ap.add_argument("--universe2", default="", help="round-2 universe rows (8 more families); own held-out test")
+    ap.add_argument("--extra", default="", help="more training rows (source 'devanagari', run X); rows about a "
+                                               "held-out test product are dropped; no test of their own")
     ap.add_argument("--base", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-industry", type=int, default=2)
@@ -96,7 +99,12 @@ def main():
     # training set: base + new rows, no test query anywhere, no duplicates
     banned = {qn(r["query"]) for p in TESTS for r in rows(ROOT / p)} | {qn(r["query"]) for r in test_u + test_a + test_u2}
     seen, train = set(), []
-    for src, rs in (("base", base), ("universe", train_u), ("amazon", train_a), ("universe2", train_u2)):
+    held_all = set(held) | set(held2)
+    extra = [r for r in (cleaned(rows(a.extra), hits) if a.extra else [])
+             if pn(json.loads(r["completion"])["product"]) not in held_all]
+    rep["extra_held_out_dropped"] = (len(rows(a.extra)) - len(extra)) if a.extra else 0
+    for src, rs in (("base", base), ("universe", train_u), ("amazon", train_a), ("universe2", train_u2),
+                    ("devanagari", extra)):
         for r in rs:
             k = qn(r["query"])
             if not k or k in banned or k in seen:

@@ -20,8 +20,9 @@ COLAB = "https://colab.research.google.com/github/paras-lehana/specsense/blob/ma
 VIDEO = "https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4"
 TESTS = [  # key, short name, what it measures
     ("universe", "Universe", "invented queries on products held out of training, 12 industries, known confusions"),
+    ("universe2", "Universe 2", "invented queries on products held out of training, 8 more industry families"),
     ("amazon", "Amazon", "real English shopping queries (Amazon ESCI), labelled under our Blueprint"),
-    ("broad", "Broad", "468 invented queries across 35 industries, 290 on 84 unseen products"),
+    ("broad", "Broad", "466 invented queries across 35 industries (v2's test of breadth)"),
     ("hard", "Hard", "192 queries written to probe known failures: cue words, look-alike numbers, negations, long messages"),
     ("hindi", "Hindi", "119 natural queries, 90 in Devanagari and 29 in Hinglish"),
     ("real", "Real", "199 real buyer queries from a large Indian B2B marketplace (motors)"),
@@ -52,7 +53,7 @@ def stats() -> dict:
             "last": RUNS[ks[-1]]["date"] if ks else ""}
 
 
-CHECKED_FIRST = {"universe": "universe_checked", "amazon": "amazon_checked"}  # v3 tests: agent-checked gold wins
+CHECKED_FIRST = {t: f"{t}_checked" for t in ("universe", "universe2", "amazon", "broad", "hard", "hindi")}  # agent-checked gold wins
 
 
 def row(key: str, test: str):
@@ -89,7 +90,8 @@ def intro(short: bool = False) -> str:
                 f"and is scored on the same held-out tests ({sizes}; {vs}). "
                 f"[Every run, with its own page, scores and adapter]({RUNS_INDEX}).")
     return text + ("\n\nValue F1 is the share of spec values found, unit-aware (%). *All 1,378* pools the five tests "
-                   "every run since v2 was scored on; *Universe* and *Amazon* are the v3 tests.")
+                   "every run since v2 was scored on; *Universe* and *Amazon* are the v3 tests; *All 2,204* pools all seven "
+                   "tests, with the agent-checked labels where a test has them, and is what v3 runs are chosen on.")
 
 
 def table(keys=None, compact: bool = True) -> str:
@@ -97,17 +99,18 @@ def table(keys=None, compact: bool = True) -> str:
     keys = keys or done()
     rel = {v: k for k, v in released().items()}
     if compact:
-        head = "| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Amazon | Lesson | |"
-        out = [head, "|---|---|---|---|---|---|---|---|---|---|"]
-    best = max((k for k in keys), key=lambda k: f1(k, "all") or 0)
+        head = "| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Amazon | All 2,204 | Lesson | |"
+        out = [head, "|---|---|---|---|---|---|---|---|---|---|---|"]
+    best = max((k for k in keys), key=lambda k: f1(k, "all_v3") or 0)
     for k in keys:
         r = RUNS[k]
         name = f"[**{k}**]({page_url(k)})" + (f" ({rel[k]})" if k in rel else "")
         out.append(f"| {name} | {SIZE.get(r['base'], r['base'])} | {r['rows']:,} | {r['epochs']} | {r['change']} | "
-                   f"{cell(f1(k, 'all'), k == best)} | {cell(f1(k, 'universe'))} | {cell(f1(k, 'amazon'))} | "
+                   f"{cell(f1(k, 'all'))} | {cell(f1(k, 'universe'))} | {cell(f1(k, 'amazon'))} | "
+                   f"{cell(f1(k, 'all_v3'), k == best)} | "
                    f"{r['lesson']} | [adapter]({hf_url(k)}) |")
     out.append(f"| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | {cell(f1('base', 'all'))} | "
-               f"{cell(f1('base', 'universe'))} | {cell(f1('base', 'amazon'))} | "
+               f"{cell(f1('base', 'universe'))} | {cell(f1('base', 'amazon'))} | {cell(f1('base', 'all_v3'))} | "
                f"knows products, ignores the schema | |")
     return "\n".join(out)
 
@@ -124,8 +127,10 @@ def headline(cols=("base", "C", "N", None)) -> str:
             continue
         n = row(v3, t)["n"]
         out.append(f"| {name} ({n:,}) | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, vals)) + " |")
-    allv = [f1(k, "all") for k in keys]
-    out.append("| **All 1,378** (five v2 tests pooled) | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, allv)) + " |")
+    for t, name in (("all_v3", "**All 2,204** (all seven tests, checked labels where they exist; v3 is chosen on this)"),
+                    ("all", "All 1,378 (the five v2 tests, as published for v2)")):
+        vals = [f1(k, t) for k in keys]
+        out.append(f"| {name} | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, vals)) + " |")
     return "\n".join(out)
 
 
@@ -140,12 +145,93 @@ if __name__ == "__main__":
 
 
 # ---- prose shared by the README, the model card, the Kaggle page and the submission (filled from the v3 results)
-WHATSNEW = "_pending_"
-DATA_TABLE = "_pending_"
-LIMITS = "_pending_"
-LINEAGE = "_pending_"
-DECK_CHANGES = ["_pending_"]  # 3-4 short bullets for the deck's v3 results slide
-DECK_NEXT = ["_pending_"]  # 3 short "next" bullets
+def _report(key: str) -> dict:
+    import json
+    from specsense.eval.collect_v3 import ROOT
+    f = ROOT / f"data/v3_{key}_v1/build_report.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def data_table(key: str | None = None) -> str:
+    """The training data of the released v3 run, by source (from its build report)."""
+    rep = _report(key or best_key())
+    rows = [("v2 data: 35 industries, hard cases, Hindi and Hinglish, long messages, rule-made queries over 26 "
+             "product types, real marketplace queries and titles (motors, extruders, catalogue)", rep.get("train_base"),
+             "everything v2 learned (10 rows dropped: a duplicate or a test query)"),
+            ("Universe, round 1: 12 industry families, phones to the industrial long tail, each seeded with its own "
+             "confusions (Adaption Invent a Dataset)", rep.get("train_universe"),
+             "RAM vs storage on phones, RAM vs SSD on laptops, UK/US/EU sizes, tyre and bearing codes, pack vs unit"),
+            ("Universe, round 2: 8 more families (jewellery, instruments, garden and pets, baby, fasteners, smart home, "
+             "health devices, vehicle spares and EV)", rep.get("train_universe2"),
+             "gold purity vs weight, M10 x 50 vs thread pitch, H4 vs H7 bulbs, age vs max kg"),
+            ("Devanagari across the universe: Hindi queries in Devanagari script for 115 products from every family, "
+             "most naming a brand, unit or technical word in Devanagari (Adaption Invent a Dataset)",
+             rep.get("train_devanagari"), "transliterated names: क्रॉम्पटन = Crompton, एचपी = hp, सिंगल फेज़ = single phase"),
+            ("Amazon Shopping Queries (ESCI, Apache-2.0): real English shopping queries, labelled under our Blueprint "
+             "with Adaptive Data", rep.get("train_amazon"), "real wording: brands, compatible models, qualifiers"),
+            ]
+    out = ["| Source | Rows | What it teaches |", "|---|---:|---|"]
+    out += [f"| {a} | {n:,} | {c} |" for a, n, c in rows if n]
+    out.append(f"| **Total** | **{rep.get('train', 0):,}** | |")
+    return "\n".join(out)
+
+
+_WHATSNEW = """- **Products from every industry, not one.** Invented queries for {fams}, each industry seeded with the confusions that trip a model there: RAM vs storage on phones, RAM vs SSD on
+  laptops, UK vs US vs EU shoe sizes, tyre and bearing codes, pack size vs unit size. Some products are held out of
+  training altogether, so the universe test measures products the model has never seen.
+- **Real shopping queries.** 3,070 English queries from Amazon's Shopping Queries Dataset (ESCI, Apache-2.0),
+  labelled under the same Blueprint, so the model also sees how people really type: brands, compatible models,
+  qualifiers such as gender or vehicle year.
+- **Tests re-read by a reviewer agent.** Every new test row was re-read against the labelling rules by a reviewer
+  agent that never saw a model output; 144 of 1,618 labels were fixed and 13 dropped. The v3 runs are chosen on the
+  2,204 rows of all seven tests (checked labels where they exist).
+- **Confidence you can check.** Every value, tier, rank and spec name now comes with the probability the model gave
+  its own tokens (not a number it writes), and the model card shows how often each confidence band is right.
+- **An explained card.** The explorer colours each query word, draws an arrow to what it became, ranks the specs by
+  importance with confidence bars, and ranks invented products against the query (a 9 W red bulb above a 6 W green
+  one for "6w red led bulb").
+- **Every training run is public.** Each run has its own page, adapter branch and AutoScientist run id."""
+
+
+def lineage(key: str | None = None) -> str:
+    rep = _report(key or best_key())
+    extra = f", {rep['train_universe2']:,} more from 8 further industry families" if rep.get("train_universe2") else ""
+    return (f"learned from {rep.get('train', 0):,} rows: v2's data, {rep.get('train_universe', 0):,} invented queries "
+            f"across 12 industry families{extra} and {rep.get('train_amazon', 0):,} real Amazon shopping queries")
+
+
+LIMITS = """- **Devanagari still trails.** Hindi in Devanagari script scores well below English; the misses are
+  transliterated brand and product names the model has not seen. A transliteration word list is the next step.
+- **Which spec comes first** is the weakest part on real shopping queries (about three in four right on Amazon), and
+  its confidence is the least honest (expected calibration error 0.22).
+- **The reference answers are machine-made.** Labels come from Adaptive Data under our Blueprint and were re-read by a
+  reviewer agent, not by people; the scores are against those labels.
+- **Priority is a rule, not a measurement.** must / near / prefer follows the Blueprint's judgement of what a buyer
+  will not compromise on; it is not yet learned from clicks or enquiries.
+- **Broad's unseen products are partly seen now.** The universe and Amazon rows mention 18 of the 84 products that
+  v2's broad test held out (92 of its 289 unseen-product rows), so for v3 the broad test measures breadth, and the
+  universe test (products held out of every training row) is the unseen-product check.
+- **The universe test is invented.** Its queries are generated (on held-out products); the Amazon and real-buyer
+  tests are the real-traffic checks.
+- **Confidence is over-confident** in places, as fine-tuned models are: use it to rank and triage, not as a literal
+  probability."""
+
+DECK_CHANGES = ["_pending_"]  # unused by the deck builder
+DECK_NEXT = ["_pending_"]
+
+
+def __getattr__(name):  # computed for the released run (PEP 562)
+    if name == "DATA_TABLE":
+        return data_table()
+    if name == "LINEAGE":
+        return lineage()
+    if name == "WHATSNEW":
+        two = _report(best_key()).get("train_universe2")
+        return _WHATSNEW.format(fams="12 industry families (round 1) and 8 more (round 2)" if two else
+                                "12 industry families")
+    raise AttributeError(name)
+
+
 LESSONS_V2 = [
     "**Plan synthetic data by skill, not by product.** Industry clusters plus batches for hard cases, Hindi and long "
     "messages, with a held-out test for each claim. Broad invented data was the single biggest lever (+14 on broad).",
@@ -171,4 +257,11 @@ LESSONS_V3 = [
     "queries, nothing elsewhere, and over-fitted by the last epoch (eval loss 0.041 to 0.052). 1e-4 stays.",
     "**Confidence from token probabilities is worth showing.** Values the model gives at least 90% are right 94% of "
     "the time; below 90%, 68%. Which spec comes first is the least honest part (expected calibration error 0.15).",
-]  # T/U lessons appended when they are scored
+    "**Invented breadth reaches products the model never saw.** 12 industry families, each seeded with its own "
+    "confusions (run T): queries on held-out products 76.5 to 81.5 (+5.0, CI +3.4 to +6.8), about +12 over v2 on "
+    "computers, beauty and the industrial long tail; the v2 tests held.",
+    "**Real queries teach real wording.** 3,070 Amazon shopping queries (run U): Amazon +2.0, the right spec first on "
+    "Amazon 66% to 74%, and Hindi +4.8 (CI +1.4 to +8.3); on all 2,204 checked rows, +1.4 over v2 (CI +0.6 to +2.1).",
+    "**More epochs stop paying once the data is big enough.** 10 epochs on 16k rows (run V) tied 8 overall, lost 3.2 "
+    "on Hindi (CI -6.0 to -0.4) and its eval loss rose by the end: 8 epochs stays.",
+]  # W/X lessons appended when they are scored

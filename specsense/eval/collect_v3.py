@@ -133,7 +133,7 @@ def main():
     lines = ["# SpecSense v3 results", "",
              "Value F1 (%) of every training run on every test, from `python -m specsense.eval.collect_v3`",
              "(scorer: `specsense/eval/score.py`). `all` = micro F1 over the 1,378 rows of the five v2 tests;",
-             "`all_checked` = the same queries with the agent-checked gold (1,376 rows); `all_v3` = every checked test",
+             "`all_checked` = the same queries with the agent-checked gold (1,376 rows); `all_v3` = all seven tests with checked labels where they exist",
              "including the v3 universe and Amazon tests. Full metrics per test are in",
              "`scores.json`; v3 prediction files (with token-probability confidences where measured) are in",
              "`predictions/`, earlier ones in `../v2/predictions/`.", "",

@@ -19,9 +19,9 @@ from specsense.release.runs import GH, HF_MODEL, ORDER, RUNS, branch, hf_url, pa
 
 ROOT = c3.ROOT
 OUT = ROOT / "results/runs"
-TESTS = ["all", "broad", "hard", "hindi", "real", "synthetic", "all_checked", "universe_checked", "amazon_checked"]
+TESTS = ["all", "broad", "hard", "hindi", "real", "synthetic", "all_checked", "universe_checked", "amazon_checked", "all_v3"]
 TNAME = {"all": "All 1,378", "broad": "Broad", "hard": "Hard", "hindi": "Hindi", "real": "Real", "synthetic": "Synth.",
-         "all_checked": "Checked", "universe_checked": "Universe", "amazon_checked": "Amazon"}
+         "all_checked": "Checked", "universe_checked": "Universe", "amazon_checked": "Amazon", "all_v3": "All 2,204"}
 METRICS = [("value_f1", "value F1"), ("must_f1", "must F1"), ("tier_acc", "tier accuracy"), ("top1_acc", "top-1 spec"),
            ("category_leaf", "category leaf"), ("key_synonym", "key name (with synonyms)"), ("schema_valid", "schema valid"),
            ("ungrounded", "ungrounded values (lower is better)"), ("names_per_key", "names per key (lower is better)")]
@@ -88,6 +88,7 @@ def main():
     keys = [k for k in ORDER if k in sc or k in RUNS]
     done = [k for k in keys if sc.get(k, {}).get("all") or sc.get(k, {}).get("synthetic")]
     best = max((k for k in done if sc[k].get("all")), key=lambda k: sc[k]["all"]["value_f1"])
+    best3 = max((k for k in done if sc[k].get("all_v3")), key=lambda k: sc[k]["all_v3"]["value_f1"], default=None)
     n4 = sum(1 for k in done if RUNS[k]["base"] == "Qwen3.5-4B")
     # ------------------------------------------------------------------ index page
     L = [f"# Training runs: {len(done)} fine-tuning runs, one page each", "",
@@ -100,7 +101,8 @@ def main():
          "Value F1 in %. **All 1,378** = micro F1 over the five tests (broad, hard, hindi, real, synthetic). "
          "**Checked** = the same queries with the agent-checked gold. **Universe** and **Amazon** are the v3 tests "
          "(invented queries on products held out of training across 12 industries; real Amazon shopping queries), "
-         "scored on labels re-read by a reviewer agent against the labelling rules.", "",
+         "scored on labels re-read by a reviewer agent against the labelling rules. **All 2,204** = micro F1 over every "
+         "checked test (the five v2 tests, universe and Amazon): the number v3 runs are chosen on.", "",
          "| Run | Phase | Model | Rows | Ep. | What changed | " + " | ".join(TNAME[t] for t in TESTS) +
          " | Lesson | Links |", "|---|---|---|---|---|---|" + "---|" * len(TESTS) + "---|---|"]
     for k in keys:
@@ -111,6 +113,8 @@ def main():
         cells = [fmt((s.get(t) or {}).get("value_f1")) for t in TESTS]
         if k == best:
             cells[0] = f"**{cells[0]}**"
+        if k == best3:
+            cells[-1] = f"**{cells[-1]}**"
         links = f"[page]({branch(k)}.md) · [adapter]({hf_url(k)})"
         L.append(f"| {name} | {m['phase']} | {m['base'].replace('Qwen3.5-', '')} | {m['rows']:,} | {m['epochs']} | "
                  f"{m['change']} | " + " | ".join(cells) + f" | {m['lesson']} | {links} |")
@@ -154,7 +158,9 @@ def main():
             P.append(f"| {lbl} | " + " | ".join(fmt(s[t].get(key), 2 if key == "names_per_key" else 1) for t in cols) + " |")
         if "all" in s:
             P += ["", f"Value F1 over all 1,378 rows: **{s['all']['value_f1']:.1f}**"
-                  + (f" (agent-checked gold: {s['all_checked']['value_f1']:.1f})" if "all_checked" in s else "")]
+                  + (f" (agent-checked gold: {s['all_checked']['value_f1']:.1f})" if "all_checked" in s else "")
+                  + (f"; over all seven tests including universe and Amazon, checked labels where they exist (2,204 rows): "
+                     f"**{s['all_v3']['value_f1']:.1f}**" if "all_v3" in s else "")]
         if m.get("parent") and "all" in s and "all" in sc.get(m["parent"], {}):
             pb = paired(k, m["parent"])
             if pb:
@@ -172,7 +178,7 @@ def main():
               f"- Predictions: `results/{'v3' if m['phase'] == 'v3' else 'v2'}/predictions/` (one JSONL per test)",
               f"- Scores: `results/v3/scores.json` (key `{k}`)", ""]
         (OUT / f"{branch(k)}.md").write_text("\n".join(P), encoding="utf-8")
-    print(f"{len(keys)} run pages, best on all 1,378: {best} {sc[best]['all']['value_f1']}")
+    print(f"{len(keys)} run pages, best on all 1,378: {best} {sc[best]['all']['value_f1']}; on all 2,204: {best3}")
     return sc
 
 

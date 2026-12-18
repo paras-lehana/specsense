@@ -273,3 +273,32 @@ Also use, across the batch:
 - Hinglish in ~12% (chahiye, wala, ke liye, kitne ka, sasta, achha) and Devanagari script in ~4%
 - prices only in rupees; order quantity in ~8%; a city in ~5%
 Never copy wording between rows; vary word order (spec first, brand first, product last)."""
+
+
+def devanagari_prompt(n_hint: int) -> str:
+    """v3 run X (19 Dec): Hindi queries in Devanagari across the whole universe. v2's Hindi misses were transliterated
+    names the model had not seen (a brand or product written in Devanagari), so every row is Devanagari and most name
+    a brand, a unit or a technical word in Devanagari."""
+    held = ("drill", "tablet", "soundbar", "lens", "shoe", "jean", "mattress", "bedsheet", "serum", "diaper", "honey",
+            "flour", "atta", "scooter", "keyboard", "v belt", "hydraulic hose", "tempered glass")  # round-1 test products
+    prods = [p for v in INDUSTRIES.values() for p in v.split(", ")[:2]]
+    prods += [p for v, _ in {**UNIVERSE, **UNIVERSE2}.values() for p in v.split(", ")[2:5]]
+    prods = list(dict.fromkeys(p for p in prods if not any(h in p for h in held)))
+    each = max(3, round(n_hint / len(prods)))
+    return f"""Generate realistic PRODUCT SEARCH QUERIES typed in HINDI, in DEVANAGARI script, by shoppers, shops and business buyers on a large Indian online marketplace that sells everything (consumer goods and industrial supplies).
+
+PROMPT = exactly one raw search query as typed into the search box: 2-16 words, written in Devanagari script. No greeting, no instruction, no quotes, no explanation.
+COMPLETION = one short sentence in English saying what the buyer wants (it is not used).
+
+THE POINT OF THIS BATCH: in real Hindi queries, brand names, product names, units and technical words are TRANSLITERATED into Devanagari, and a model that only knows them in English misses them. Examples of the kind of words (never copy whole queries): ब्रांड जैसे क्रॉम्पटन, हैवेल्स, किर्लोस्कर, सैमसंग, बजाज, फिलिप्स, एशियन पेंट्स, बोट, नाइकी; units and terms जैसे एचपी, वॉट, किलोवाट, जीबी, एमएएच, एमएम, इंच, लीटर, किलो, टन, सिंगल फेज़, थ्री फेज़, स्टेनलेस स्टील, कॉपर, फाइव स्टार, इन्वर्टर, टाइप सी.
+- at least 60% of rows name a real brand sold in India, written in Devanagari (vary the brands; Indian and global)
+- about 40% write the unit or technical word in Devanagari (५ एचपी, २ टन, १२८ जीबी); about 40% keep the unit in Latin (5 hp, 2 ton); about 20% mix in one Latin token (a model number such as 6205 2rs, a52, rtx 4060)
+- numbers mostly in Latin digits; Devanagari digits (५, १२८, ३२) in about 15% of rows
+- Hindi words vary: चाहिए, चाहिये, वाला, वाली, के लिए, कितने का, रेट, सस्ता, अच्छा, ओरिजिनल, असली, नया; colours लाल, पीला, सफेद, काला, नीला, हरा; materials पीतल, तांबा, लोहे का, प्लास्टिक का
+- cue words that change strictness in about 15%: सिर्फ, केवल, असली, ओरिजिनल, लगभग, कम से कम, तक, से ज्यादा
+- spec count: 0 specs ~10%, 1 spec ~25%, 2-3 specs ~45%, 4+ specs ~20%; an order quantity in ~8%, a city in ~5%, prices only in rupees (रुपये, रु)
+
+PRODUCTS: spread rows evenly, about {each} rows per product, never more than {each + 2} for one product; every row must differ in product, specs, numbers, brand or wording:
+{", ".join(prods)}
+
+Never copy wording between rows; vary word order (spec first, brand first, product last)."""

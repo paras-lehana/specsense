@@ -15,6 +15,7 @@
 | Learning rate | 2e-4 |
 | Method | LoRA r32 / alpha 64, cosine schedule, Adaption AutoScientist (1 iteration unless noted) |
 | AutoScientist run | `e488bc40-7499-40ec-9944-a80c1b78b537` |
+| AutoScientist judge win rate vs base | 0.58 (an LLM judge; see the lesson on run E) |
 | Steps | 168 |
 | Eval loss (min / last) | 0.0411 / 0.0518 |
 | Parent run | [R](run-r.md) |

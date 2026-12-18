@@ -22,19 +22,19 @@
 
 ## Scores
 
-| Metric | Broad | Hard | Hindi | Real | Synth. |
-|---|---|---|---|---|---|
-| value F1 | 88.1 | 89.3 | 77.2 | 87.8 | 97.0 |
-| must F1 | 85.3 | 85.8 | 76.0 | 85.5 | 95.2 |
-| tier accuracy | 93.2 | 93.6 | 91.3 | 97.7 | 97.5 |
-| top-1 spec | 77.6 | 74.7 | 65.8 | 82.7 | 88.8 |
-| category leaf | 78.2 | 65.1 | 73.9 | 69.3 | 98.5 |
-| key name (with synonyms) | 93.0 | 90.2 | 90.8 | 93.3 | 98.4 |
-| schema valid | 99.8 | 100.0 | 99.2 | 100.0 | 98.8 |
-| ungrounded values (lower is better) | 0.8 | 2.0 | 39.8 | 0.2 | 6.1 |
-| names per key (lower is better) | 2.31 | 2.50 | 1.50 | 1.63 | 1.17 |
+| Metric | Broad | Hard | Hindi | Real | Synth. | Universe | Amazon |
+|---|---|---|---|---|---|---|---|
+| value F1 | 88.1 | 89.3 | 77.2 | 87.8 | 97.0 | 76.7 | 79.9 |
+| must F1 | 85.3 | 85.8 | 76.0 | 85.5 | 95.2 | 74.0 | 75.4 |
+| tier accuracy | 93.2 | 93.6 | 91.3 | 97.7 | 97.5 | 92.6 | 89.6 |
+| top-1 spec | 77.6 | 74.7 | 65.8 | 82.7 | 88.8 | 58.1 | 63.2 |
+| category leaf | 78.2 | 65.1 | 73.9 | 69.3 | 98.5 | 82.9 | 54.2 |
+| key name (with synonyms) | 93.0 | 90.2 | 90.8 | 93.3 | 98.4 | 88.1 | 80.0 |
+| schema valid | 99.8 | 100.0 | 99.2 | 100.0 | 98.8 | 97.7 | 99.7 |
+| ungrounded values (lower is better) | 0.8 | 2.0 | 39.8 | 0.2 | 6.1 | 1.4 | 2.2 |
+| names per key (lower is better) | 2.31 | 2.50 | 1.50 | 1.63 | 1.17 | 2.42 | 3.70 |
 
-Value F1 over all 1,378 rows: **89.8** (agent-checked gold: 89.7)
+Value F1 over all 1,378 rows: **89.8** (agent-checked gold: 89.7); over all seven tests including universe and Amazon, checked labels where they exist (2,204 rows): **84.9**
 
 Against parent run J (paired bootstrap, 1,378 rows): **+0.72** value F1, 95% CI [+0.09, +1.37].
 

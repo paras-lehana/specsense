@@ -17,7 +17,7 @@ import time
 import uuid
 
 from specsense.adaption.run import client, dump, log
-from specsense.invent.spec import DOMAINS, INDUSTRIES, SUBDOMAINS, UNIVERSE, UNIVERSE2, batch_prompt, universe_prompt
+from specsense.invent.spec import DOMAINS, INDUSTRIES, SUBDOMAINS, UNIVERSE, UNIVERSE2, batch_prompt, devanagari_prompt, universe_prompt
 
 ALL = list(INDUSTRIES)
 MIX = {"head": .10, "specs": .24, "implicit": .07, "part_model": .08, "enquiry": .13, "title": .10, "hinglish": .13,
@@ -58,8 +58,13 @@ for _i, _k in enumerate(UNIVERSE2):  # round 2: eight more families
     BATCHES[f"w{_i + 1:02d}"] = dict(industries=[_k], styles={}, rows=180, universe=True)
 
 
+BATCHES["d01"] = dict(industries=[], styles={}, rows=400, devanagari=True)  # v3 run X: Devanagari across the universe
+
+
 def prompt_of(name: str) -> str:
     b = BATCHES[name]
+    if b.get("devanagari"):
+        return devanagari_prompt(b["rows"])
     if b.get("universe"):
         return universe_prompt(b["industries"][0], b["rows"])
     return batch_prompt(b["industries"], b["styles"], b["rows"], b.get("extra", ""))

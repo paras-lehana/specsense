@@ -23,11 +23,11 @@ CAL_NAMES = {"value": "Value (P of the exact value string)", "tier": "Tier (P of
 
 
 def per_test(key: str) -> str:
-    sc = T.scores()
     out = []
-    for t, name, desc in T.TESTS + [("broad_checked", "Broad, checked gold", "the broad queries with every gold "
-                                     "answer re-read by a reviewer agent; 42 fixed, 2 dropped")]:
-        rows = [(k, sc.get(k, {}).get(t)) for k in SHOWN + [key]]
+    for t, name, desc in T.TESTS:
+        if t in T.CHECKED_FIRST:
+            desc += "; labels re-read by a reviewer agent"
+        rows = [(k, T.row(k, t)) for k in SHOWN + [key]]
         rows = [(k, r) for k, r in rows if r]
         if not any(k == key for k, _ in rows):
             continue
@@ -261,7 +261,7 @@ def example(key: str):
             r = json.loads(line)
             if r.get("id", "").endswith("bulb") or "syska" in (r.get("raw_output") or "").lower():
                 conf = r.get("conf") or {}
-                return pretty(parse_output(r["raw_output"])), json.dumps(conf, ensure_ascii=False, indent=1)
+                return pretty(parse_output(r["raw_output"])), pretty(conf)
     return "(pending)", "(pending)"
 
 

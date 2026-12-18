@@ -196,9 +196,60 @@ UNIVERSE = {
 }
 
 
+# v3 round 2 (19 Dec): eight more families that neither v2's 35 industries nor the first 12 batches list
+UNIVERSE2 = {
+    "jewellery, watches & eyewear": ("gold chain, diamond ring, silver anklet, mangalsutra, lab grown diamond earrings, "
+                                     "gold coin, wrist watch strap, spectacle frame, contact lens, reading glasses, "
+                                     "blue light glasses, kids sunglasses",
+                                     "gold purity written as 22k, 22 carat, 916, 18kt; weight in grams vs size; ring size "
+                                     "number vs mm; diamond carat vs cents vs clarity (vvs, si); lens power -2.5 vs "
+                                     "cylinder vs axis; frame size 52-18-140; strap width mm vs watch model"),
+    "musical instruments & pro audio": ("acoustic guitar, electric guitar, digital piano, keyboard, tabla, harmonium, "
+                                        "drum kit, violin, guitar strings, condenser microphone, audio interface, "
+                                        "pa speaker, guitar amplifier, ukulele",
+                                        "guitar body size 38 vs 40 vs 41 inch vs 3/4; 61 vs 76 vs 88 keys, weighted or "
+                                        "not; string gauge 10-46 vs 11-52; speaker watts rms vs pmpo vs woofer inch; "
+                                        "harmonium reeds and scale changer; violin size 4/4 vs 1/2; interface inputs"),
+    "garden, outdoor & pets": ("lawn mower, plant pot, potting mix, grow bag, aquarium tank, fish food, dog collar, "
+                               "dog harness, cat food, bird cage, garden chair, sprinkler, pet bed",
+                               "pot inch vs litres vs gallon; grow bag 12x12 vs 15x15 inch; mower cc vs cutting width "
+                               "cm vs electric; aquarium litres vs feet; collar size vs neck inch vs breed; pet food kg "
+                               "vs life stage (puppy, adult); bird cage feet vs bar spacing"),
+    "baby, kids & maternity": ("baby stroller, baby car seat, baby carrier, feeding bottle, breast pump, baby crib, "
+                               "baby walker, kids bicycle, sippy cup, baby wipes, maternity pillow, kids school shoes",
+                               "age in months vs max kg; bottle ml vs nipple flow stage; cycle wheel inch vs age; wipes "
+                               "count vs pack of N; car seat group 0+ vs isofix; shoe kids size vs uk size; manual vs "
+                               "electric pump"),
+    "fasteners, seals & power transmission": ("hex bolt, allen bolt, nut, o ring, oil seal, spur gear, sprocket, "
+                                              "roller chain, jaw coupling, v pulley, compression spring, rivet, "
+                                              "spring washer, circlip, timing belt",
+                                              "M10 x 50 as diameter x length vs thread pitch 1.25; o ring id x cross "
+                                              "section; oil seal 35x52x7; sprocket teeth vs pitch 08B / 1/2 inch; bolt "
+                                              "grade 8.8 vs ss 304; chain 40 vs 50 vs 60; timing belt htd 5m vs length"),
+    "smart home & consumer electricals": ("smart plug, smart bulb, wifi cctv camera, video doorbell, extension board, "
+                                          "mini ups for router, voltage stabilizer, rgb led strip, smart switch, usb "
+                                          "hub, emergency light, door sensor",
+                                          "smart bulb watts vs lumens vs colour; extension sockets vs cable metres vs "
+                                          "6A / 16A; stabilizer kVA vs appliance (for 1.5 ton ac, for 300 l fridge); "
+                                          "camera MP vs sd card gb; strip metres vs 12v / 5v; router ups 12v 2a"),
+    "health & wellness devices": ("digital thermometer, body massager, knee brace, walking stick, adult diapers, "
+                                  "hearing aid, orthopedic pillow, posture corrector, weighing scale, heating pad, "
+                                  "pulse oximeter, foot massager",
+                                  "brace size s/m/l vs knee circumference cm; adult diaper size vs waist inch vs count; "
+                                  "scale max kg vs body fat; hearing aid channels vs rechargeable; pillow cervical vs "
+                                  "inch; massager watts vs speed settings"),
+    "vehicle spares & ev": ("e-rickshaw, ev charger, bike chain sprocket kit, android car stereo, car horn, side "
+                            "mirror, headlight bulb, car body cover, tyre inflator, bike battery, ev battery pack, "
+                            "car floor mat",
+                            "H4 vs H7 bulb type vs watts vs led; battery 12v 7ah vs model; android stereo inch vs "
+                            "ram/storage (2+32, 4/64); ev charger kW vs type 2 vs 15A socket; part for a vehicle model "
+                            "and year (swift 2019, splendor plus); e-rickshaw battery 48v vs ah"),
+}
+
+
 def universe_prompt(industry: str, n_hint: int) -> str:
     """One v3 Invent batch: one industry, its products and the specs that get confused there."""
-    products, confusions = UNIVERSE[industry]
+    products, confusions = {**UNIVERSE, **UNIVERSE2}[industry]
     nprod = len(products.split(", "))
     each = max(4, round(n_hint / nprod))
     return f"""Generate realistic PRODUCT SEARCH QUERIES typed by shoppers on a large online marketplace that sells everything (India first, also global shoppers): consumers, shops and small businesses searching for one product.

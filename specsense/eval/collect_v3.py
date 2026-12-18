@@ -24,10 +24,14 @@ ROOT = v2.ROOT
 V3 = "runs/v3/eval"
 GOLD = dict(v2.GOLD, broad_checked="data/v3/test_broad_checked.jsonl", hard_checked="data/v3/test_hard_checked.jsonl",
             hindi_checked="data/v3/test_hindi_checked.jsonl", universe="data/v3/test_universe.jsonl",
-            amazon="data/v3/test_amazon.jsonl")
+            amazon="data/v3/test_amazon.jsonl", universe_checked="data/v3/test_universe_checked.jsonl",
+            amazon_checked="data/v3/test_amazon_checked.jsonl", universe2="data/v3/test_universe2.jsonl",
+            universe2_checked="data/v3/test_universe2_checked.jsonl")
 CORE = ("synthetic", "real", "hard", "broad", "hindi")  # the 1,378 rows every run since v2 is compared on
 CHECKED = ("synthetic", "real", "hard_checked", "broad_checked", "hindi_checked")
-SAME_PRED = {"broad_checked": "broad", "hard_checked": "hard", "hindi_checked": "hindi"}  # same queries, fixed gold
+V3ALL = CHECKED + ("universe_checked", "amazon_checked")  # every checked test, v1 to v3 (2,204 rows)
+SAME_PRED = {"broad_checked": "broad", "hard_checked": "hard", "hindi_checked": "hindi",
+             "universe_checked": "universe", "amazon_checked": "amazon", "universe2_checked": "universe2"}  # same queries, fixed gold
 RELEASED, RELEASED_KEY = "SpecSense v3 (run R)", "R"  # switch both to release another run
 RUNS = {"A": ("run A", "runs/kaggle_runA/pred_specsense_{t}.jsonl", "v1: synthetic rows only (scored on the v1 tests)"),
         "B": ("run B", "runs/kaggle_runB/pred_specsense_{t}.jsonl", "v1: + real motor queries, LR 1e-5 (v1 tests)")}
@@ -35,6 +39,9 @@ RUNS.update(v2.RUNS)
 RUNS.update({  # key: (name, prediction file pattern, note)
     "R": ("run R", f"{V3}/R/pred_runR_{{t}}.jsonl", "N's data with critic-found label errors fixed by rule, 8 epochs"),
     "S": ("run S", f"{V3}/S/pred_runS_{{t}}.jsonl", "R at learning rate 2e-4 (learning-rate study)"),
+    "T": ("run T", f"{V3}/T/pred_runT_{{t}}.jsonl", "R + 1,618 universe rows (products across all industries), 8 epochs"),
+    "U": ("run U", f"{V3}/U/pred_runU_{{t}}.jsonl", "T + Amazon shopping queries (ESCI), 8 epochs"),
+    "V": ("run V", f"{V3}/V/pred_runV_{{t}}.jsonl", "U's data at 10 epochs"),
 })
 
 
@@ -62,7 +69,36 @@ def micro(key: str, tests=CORE) -> float | None:
 
 
 def label(key: str) -> str:
-    return RELEASED if key == RELEASED_KEY else RUNS[key][0]
+    if key == RELEASED_KEY:
+        return RELEASED
+    return "SpecSense v2 (run N)" if key == "N" else RUNS[key][0]
+
+
+def by_industry(keys=("base", "C", "N", "T", "U", "V", "W"), tests=("universe_checked", "universe2_checked")) -> str:
+    """Value F1 per industry on the universe tests (products held out of training), one column per run."""
+    out = []
+    for t in tests:
+        gp = ROOT / GOLD[t]
+        if not gp.exists():
+            continue
+        rows = [json.loads(l) for l in open(gp, encoding="utf-8") if l.strip()]
+        ks = [k for k in keys if k in RUNS and pred_path(k, t).exists()]
+        acc = {}
+        for k in ks:
+            pred = load(str(pred_path(k, t)))
+            for r in rows:
+                a, b, c = counts(json.loads(r["completion"])["specs"], (pred.get(r["id"]) or {}).get("output", ""))
+                x = acc.setdefault((r.get("industry") or "mixed", k), [0, 0])
+                x[0], x[1] = x[0] + a, x[1] + b + c
+        inds = sorted({r.get("industry") or "mixed" for r in rows})
+        n = {i: sum(1 for r in rows if (r.get("industry") or "mixed") == i) for i in inds}
+        out += [f"### {t.replace('_checked', '')} test, by industry (value F1, %)", "",
+                "| Industry | Rows | " + " | ".join(label(k) for k in ks) + " |", "|---|---|" + "---|" * len(ks)]
+        for i in sorted(inds, key=lambda i: -n[i]):
+            out.append(f"| {i} | {n[i]} | " + " | ".join(f"{200 * acc[(i, k)][0] / max(1, acc[(i, k)][1]):.1f}"
+                                                      for k in ks) + " |")
+        out.append("")
+    return "\n".join(out)
 
 
 def main():
@@ -86,18 +122,19 @@ def main():
                             f.write(json.dumps(r, ensure_ascii=False) + "\n")
             out.append({"model": label(key), "key": key, "test": t, "note": note, **score(gold, pred)})
     for key in RUNS:
-        for name, tests in (("all", CORE), ("all_checked", CHECKED)):
+        for name, tests in (("all", CORE), ("all_checked", CHECKED), ("all_v3", V3ALL)):
             v = micro(key, tests)
             if v is not None:
                 out.append({"model": label(key), "key": key, "test": name, "value_f1": v,
                             "n": sum(len(load(str(ROOT / GOLD[t]))) for t in tests)})
     res = ROOT / "results/v3"
     (res / "scores.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    tests = ["all", "all_checked"] + [t for t in GOLD if any(r["test"] == t for r in out)]
+    tests = ["all", "all_checked", "all_v3"] + [t for t in GOLD if any(r["test"] == t for r in out)]
     lines = ["# SpecSense v3 results", "",
              "Value F1 (%) of every training run on every test, from `python -m specsense.eval.collect_v3`",
              "(scorer: `specsense/eval/score.py`). `all` = micro F1 over the 1,378 rows of the five v2 tests;",
-             "`all_checked` = the same queries with the agent-checked gold (1,376 rows). Full metrics per test are in",
+             "`all_checked` = the same queries with the agent-checked gold (1,376 rows); `all_v3` = every checked test",
+             "including the v3 universe and Amazon tests. Full metrics per test are in",
              "`scores.json`; v3 prediction files (with token-probability confidences where measured) are in",
              "`predictions/`, earlier ones in `../v2/predictions/`.", "",
              "| Run | What changed | " + " | ".join(tests) + " |", "|---|---|" + "---|" * len(tests)]
@@ -106,6 +143,11 @@ def main():
         if vals:
             lines.append(f"| {label(key)} | {note} | " + " | ".join("" if vals.get(t) is None else f"{vals[t]:.1f}"
                                                                      for t in tests) + " |")
+    ind = by_industry()
+    if ind:
+        lines += ["", "## Unseen products by industry", "",
+                  "The universe tests hold out whole products (every query about them) from training. Rows are "
+                  "agent-checked queries; industries with few rows are noisy.", "", ind]
     (res / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[-len(RUNS) - 2:]))
 

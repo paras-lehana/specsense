@@ -23,8 +23,9 @@ from specsense.schema import parse_output  # noqa: E402
 REAL = {"buyer_query_motors": "real buyer query · motors", "product_title_motors": "real product title · motors",
         "buyer_query_extruders": "real buyer query · extruders", "product_name_catalog": "real product name · catalogue"}
 LANG = {"hi": "Devanagari", "hinglish": "Hinglish"}
-SHOWN = ["universe", "amazon", "broad_checked", "hard_checked", "hindi_checked", "real", "synthetic"]
-TITLE = {"universe": "Universe: held-out products, 12 industries (v3)", "amazon": "Amazon shopping queries (v3, silver)",
+SHOWN = ["universe_checked", "amazon_checked", "broad_checked", "hard_checked", "hindi_checked", "real", "synthetic"]
+TITLE = {"universe_checked": "Universe: held-out products, 12 industries (v3, agent-checked)",
+         "amazon_checked": "Amazon shopping queries (v3, agent-checked)",
          "broad_checked": "Broad: 35 industries (agent-checked)", "hard_checked": "Hard queries (agent-checked)",
          "hindi_checked": "Hindi: Devanagari + Hinglish (agent-checked)", "real": "Real B2B buyer queries (silver)",
          "synthetic": "Synthetic (rule-built gold)"}

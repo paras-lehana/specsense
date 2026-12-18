@@ -18,7 +18,7 @@ from specsense.release.build_dataset_v2 import V2_COLS, copy
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "release/hf_dataset_v3"
 V3_COLS = V2_COLS
-SPLITS = [("universe", "data/v3/test_universe.jsonl"), ("amazon", "data/v3/test_amazon.jsonl"),
+SPLITS = [("universe", "data/v3/test_universe_checked.jsonl"), ("amazon", "data/v3/test_amazon_checked.jsonl"),
           ("broad", "data/v3/test_broad_checked.jsonl"), ("hard", "data/v3/test_hard_checked.jsonl"),
           ("hindi", "data/v3/test_hindi_checked.jsonl"), ("synthetic", "release/hf_dataset/test_synthetic.jsonl"),
           ("real", "data/final/test_real_silver.jsonl")]

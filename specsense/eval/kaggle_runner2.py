@@ -53,7 +53,8 @@ def resolve_adapter(spec):
     if hits:
         return os.path.dirname(hits[0])
     from huggingface_hub import snapshot_download
-    return snapshot_download(spec)
+    repo, _, rev = spec.partition("@")  # "user/repo@run-c" loads a Hugging Face branch
+    return snapshot_download(repo, revision=rev or None)
 
 
 def worker(gpu: int, nworkers: int):
@@ -134,7 +135,8 @@ def main():
     snapshot_download(CONFIG["base"])
     for m in CONFIG["models"]:
         if m["adapter"] and "/" in m["adapter"]:
-            snapshot_download(m["adapter"])
+            repo, _, rev = m["adapter"].partition("@")
+            snapshot_download(repo, revision=rev or None)
     wpath = f"{OUT}/worker.py"
     with open(wpath, "w", encoding="utf-8") as f:
         f.write(base64.b64decode(SELF_B64).decode("utf-8"))

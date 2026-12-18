@@ -116,14 +116,14 @@ def guess_lang(q: str) -> str:
 
 def guess_industry(q: str, industries: list[str]) -> str:
     """Industry whose product list best matches the query (longest product phrase whose words all appear)."""
-    from specsense.invent.spec import INDUSTRIES, UNIVERSE
+    from specsense.invent.spec import INDUSTRIES, UNIVERSE, UNIVERSE2
     if len(industries) == 1:  # a one-industry batch (the v3 universe batches)
         return industries[0]
     words = set(re.findall(r"[a-z0-9]+", q.lower()))
     words |= {w[:-1] for w in words if w.endswith("s")}
     best, best_score = "", 0
     for ind in industries:
-        for prod in (INDUSTRIES.get(ind) or UNIVERSE[ind][0]).split(","):
+        for prod in (INDUSTRIES.get(ind) or {**UNIVERSE, **UNIVERSE2}[ind][0]).split(","):
             pw = re.findall(r"[a-z0-9]+", prod.lower())
             if pw and all(w in words for w in pw) and len(pw) > best_score:
                 best, best_score = ind, len(pw)

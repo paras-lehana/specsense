@@ -19,9 +19,9 @@ from specsense.release.runs import GH, HF_MODEL, ORDER, RUNS, branch, hf_url, pa
 
 ROOT = c3.ROOT
 OUT = ROOT / "results/runs"
-TESTS = ["all", "broad", "hard", "hindi", "real", "synthetic", "all_checked", "universe", "amazon"]
+TESTS = ["all", "broad", "hard", "hindi", "real", "synthetic", "all_checked", "universe_checked", "amazon_checked"]
 TNAME = {"all": "All 1,378", "broad": "Broad", "hard": "Hard", "hindi": "Hindi", "real": "Real", "synthetic": "Synth.",
-         "all_checked": "Checked", "universe": "Universe", "amazon": "Amazon"}
+         "all_checked": "Checked", "universe_checked": "Universe", "amazon_checked": "Amazon"}
 METRICS = [("value_f1", "value F1"), ("must_f1", "must F1"), ("tier_acc", "tier accuracy"), ("top1_acc", "top-1 spec"),
            ("category_leaf", "category leaf"), ("key_synonym", "key name (with synonyms)"), ("schema_valid", "schema valid"),
            ("ungrounded", "ungrounded values (lower is better)"), ("names_per_key", "names per key (lower is better)")]
@@ -99,7 +99,8 @@ def main():
          "paired comparison with its parent, the evaluation log) and its own adapter on a Hugging Face branch.", "",
          "Value F1 in %. **All 1,378** = micro F1 over the five tests (broad, hard, hindi, real, synthetic). "
          "**Checked** = the same queries with the agent-checked gold. **Universe** and **Amazon** are the v3 tests "
-         "(held-out products across 12 industries; real Amazon shopping queries).", "",
+         "(invented queries on products held out of training across 12 industries; real Amazon shopping queries), "
+         "scored on labels re-read by a reviewer agent against the labelling rules.", "",
          "| Run | Phase | Model | Rows | Ep. | What changed | " + " | ".join(TNAME[t] for t in TESTS) +
          " | Lesson | Links |", "|---|---|---|---|---|---|" + "---|" * len(TESTS) + "---|---|"]
     for k in keys:
@@ -159,6 +160,12 @@ def main():
             if pb:
                 P += ["", f"Against parent run {m['parent']} (paired bootstrap, 1,378 rows): **{pb[0]:+.2f}** value F1, "
                       f"95% CI [{pb[1]:+.2f}, {pb[2]:+.2f}]" + (" — no measurable difference." if pb[1] <= 0 <= pb[2] else ".")]
+        if m.get("parent") and "universe_checked" in s and "universe_checked" in sc.get(m["parent"], {}):
+            pu = paired(k, m["parent"], tests=("universe_checked",))
+            if pu:
+                P += ["", f"On the universe test (unseen products, 12 industries): **{pu[0]:+.2f}** against run "
+                      f"{m['parent']}, 95% CI [{pu[1]:+.2f}, {pu[2]:+.2f}]"
+                      + (" — no measurable difference." if pu[1] <= 0 <= pu[2] else ".")]
         P += ["", "## Files", "",
               f"- Adapter: [`{HF_MODEL}` branch `{branch(k)}`]({hf_url(k)}) "
               f"(`PeftModel.from_pretrained(base, \"{HF_MODEL}\", revision=\"{branch(k)}\")`)",

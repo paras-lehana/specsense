@@ -52,8 +52,16 @@ def stats() -> dict:
             "last": RUNS[ks[-1]]["date"] if ks else ""}
 
 
+CHECKED_FIRST = {"universe": "universe_checked", "amazon": "amazon_checked"}  # v3 tests: agent-checked gold wins
+
+
+def row(key: str, test: str):
+    sc = scores().get(key, {})
+    return sc.get(CHECKED_FIRST.get(test, "")) or sc.get(test)
+
+
 def f1(key: str, test: str):
-    r = scores().get(key, {}).get(test)
+    r = row(key, test)
     return None if not r else r.get("value_f1")
 
 
@@ -98,9 +106,8 @@ def table(keys=None, compact: bool = True) -> str:
         out.append(f"| {name} | {SIZE.get(r['base'], r['base'])} | {r['rows']:,} | {r['epochs']} | {r['change']} | "
                    f"{cell(f1(k, 'all'), k == best)} | {cell(f1(k, 'universe'))} | {cell(f1(k, 'amazon'))} | "
                    f"{r['lesson']} | [adapter]({hf_url(k)}) |")
-    b = scores().get("base", {})
-    out.append(f"| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | {cell(b.get('all', {}).get('value_f1'))} | "
-               f"{cell(b.get('universe', {}).get('value_f1'))} | {cell(b.get('amazon', {}).get('value_f1'))} | "
+    out.append(f"| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | {cell(f1('base', 'all'))} | "
+               f"{cell(f1('base', 'universe'))} | {cell(f1('base', 'amazon'))} | "
                f"knows products, ignores the schema | |")
     return "\n".join(out)
 
@@ -115,7 +122,7 @@ def headline(cols=("base", "C", "N", None)) -> str:
         vals = [f1(k, t) for k in keys]
         if vals[-1] is None:
             continue
-        n = scores()[v3][t]["n"]
+        n = row(v3, t)["n"]
         out.append(f"| {name} ({n:,}) | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, vals)) + " |")
     allv = [f1(k, "all") for k in keys]
     out.append("| **All 1,378** (five v2 tests pooled) | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, allv)) + " |")

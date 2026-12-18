@@ -131,6 +131,9 @@ def align(query: str, obj: dict) -> list[dict]:
                 sc = 3 if kind in ("spec", "qty") else 2
             elif _word_hit(tw, vw, units_ok=kind == "product"):
                 sc = 2 if kind != "spec" else 2.5 if not _word_hit(tw, pw, True) else 1.5
+            elif kind == "product" and any(len(a) >= 4 and a not in STOP and (a in b or b in a)
+                                           for a in tw for b in vw if len(b) >= 4):
+                sc = 2  # a compound product name: "phone" -> smartphone, "tyre" -> car tyre
             if sc > bscore:
                 best, bscore = (kind, i), sc
         if not bscore:  # a key word ("size", "colour") belongs to its spec

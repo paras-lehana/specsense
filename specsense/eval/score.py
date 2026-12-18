@@ -12,6 +12,8 @@ Metrics (all in %):
   value_p/r/f1     spec values found vs gold (unit and case normalised)
   key_exact        of matched values, key equals the gold canonical key
   key_synonym      ... or is one of the gold also_called names (right meaning, other name)
+  syn_precision    of the predicted also_called names on matched specs, share that are the gold key or a gold synonym
+  syn_recall       of the gold also_called names on matched specs, share that the prediction lists (key or also_called)
   tier_acc         of matched values, must/near/prefer equals gold
   top1_acc         the first-ranked spec is the gold rank-1 spec (queries with >= 1 gold spec)
   pair_order       of matched spec pairs with different gold ranks, the order agrees with gold
@@ -63,7 +65,8 @@ def score(gold: dict, pred: dict) -> dict:
     n = len(gold)
     names = defaultdict(Counter)  # gold key -> predicted key names used for it
     c = dict.fromkeys(["parse", "strict", "valid", "prod", "prod_len", "cat", "top1", "top1_n", "pairs", "pairs_ok",
-                       "vm", "vp", "vg", "key_e", "key_s", "tier", "mm", "mp", "mg", "ungr"], 0)
+                       "vm", "vp", "vg", "key_e", "key_s", "tier", "mm", "mp", "mg", "ungr",
+                                 "syn_p", "syn_pn", "syn_r", "syn_rn"], 0)
     for gid, g in gold.items():
         go = json.loads(g["completion"])
         out = (pred.get(gid) or {}).get("output", "")
@@ -102,6 +105,13 @@ def score(gold: dict, pred: dict) -> dict:
             c["key_e"] += ke
             c["key_s"] += ke or pk in {norm_key(x) for x in gs.get("also_called", [])}
             c["tier"] += ps.get("match") == gs["match"]
+            gnames = {norm_key(x) for x in gs.get("also_called", []) or []} - {""}
+            pnames = {norm_key(x) for x in ps.get("also_called", []) or [] if isinstance(x, str)} - {"", pk}
+            if gnames:  # key-priority quality: does the synonym list name the attribute the way the gold does?
+                c["syn_pn"] += len(pnames)
+                c["syn_p"] += len(pnames & (gnames | {norm_key(gs["key"])}))
+                c["syn_rn"] += len(gnames)
+                c["syn_r"] += len(gnames & (pnames | {pk}))
             c["mm"] += ps.get("match") == "must" and gs["match"] == "must"
         if gspecs and pspecs:
             c["top1"] += vnorm(pspecs[0].get("value")) == vnorm(gspecs[0]["value"])
@@ -129,7 +139,8 @@ def score(gold: dict, pred: dict) -> dict:
             "value_p": p, "value_r": r, "value_f1": f1(p or 0, r or 0), "key_exact": pct(c["key_e"], c["vm"]),
             "key_synonym": pct(c["key_s"], c["vm"]), "tier_acc": pct(c["tier"], c["vm"]), "top1_acc": pct(c["top1"], c["top1_n"]),
             "pair_order": pct(c["pairs_ok"], c["pairs"]), "must_f1": f1(mp_ or 0, mr_ or 0),
-            "ungrounded": pct(c["ungr"], c["vp"]), "key_consistency": pct(kc_num, kc_den), "names_per_key": npk}
+            "ungrounded": pct(c["ungr"], c["vp"]), "syn_precision": pct(c["syn_p"], c["syn_pn"]),
+            "syn_recall": pct(c["syn_r"], c["syn_rn"]), "key_consistency": pct(kc_num, kc_den), "names_per_key": npk}
 
 
 def main():

@@ -185,12 +185,16 @@ def compact_label(lab: dict) -> dict:
 
 
 def expand_label(lab: dict, registry: dict) -> dict:
-    """Format v2 prediction -> format v1: rank from order, also_called from the registry (per top category, then global)."""
+    """Format v2 prediction -> format v1: rank from order, also_called from the registry (per product, then per top
+    category, then global)."""
     tc = top_cat(lab)
+    pr = " ".join(str(lab.get("product", "")).lower().split()).rstrip("s")
+    by_prod = registry.get("by_product", {}).get(pr, {})
     specs = []
     for i, s in enumerate([s for s in lab.get("specs") or [] if isinstance(s, dict)], 1):
         k = norm_key(s.get("key", ""))
-        names = registry.get("by_category", {}).get(tc, {}).get(k) or registry.get("global", {}).get(k, [])
+        names = (by_prod.get(k) or registry.get("by_category", {}).get(tc, {}).get(k)
+                 or registry.get("global", {}).get(k, []))
         specs.append({"rank": i, "key": s.get("key", ""), "value": s.get("value", ""), "match": s.get("match", ""),
                       "also_called": list(names)})
     return dict(lab, specs=specs)

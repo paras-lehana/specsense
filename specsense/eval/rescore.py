@@ -13,7 +13,7 @@ import os
 from specsense.eval.score import load, score
 
 COLS = ["n", "schema_valid", "product_lenient", "category_leaf", "value_f1", "key_synonym", "tier_acc", "top1_acc",
-        "must_f1", "ungrounded", "key_consistency", "names_per_key"]
+        "must_f1", "ungrounded", "key_consistency", "names_per_key", "syn_precision", "syn_recall"]
 
 
 def main():

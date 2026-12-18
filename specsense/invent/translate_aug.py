@@ -41,6 +41,13 @@ PROMPT = {
                 "exactly as written. Use everyday Hinglish words (chahiye, wala, ka, ke liye, sasta, rate kya hai, "
                 "laal, safed, kala, peetal, lohe ka) where natural. Do not add or drop any requirement. Reply with "
                 "the query only.",
+    "deva": "Rewrite this buyer's product search query fully in DEVANAGARI script, the way Hindi phone keyboards "
+            "write it: English product, material and technical words are transliterated, not translated (flour mill -> "
+            "फ्लोर मिल, polyester -> पॉलिएस्टर, semi dull -> सेमी डल, stainless steel -> स्टेनलेस स्टील, submersible "
+            "pump -> सबमर्सिबल पंप), brand names too (Crompton -> क्रॉम्पटन), and Hindi words where a Hindi buyer "
+            "would use them (चाहिए, वाला, का, के लिए, रेट). Keep every number as digits and keep model or part codes "
+            "(6205, 1LA7, HEM-7120) in Latin script. Units may be Devanagari (एचपी, वाट, लीटर, इंच, एमएम). Do not add "
+            "or drop any requirement. Reply with the query only.",
     "long": "Rewrite this buyer's product search query as a longer message (14 to 35 words) a busy Indian business "
             "buyer would type. STYLE: {style}. Keep every requirement and every number, unit, brand, model or part "
             "number exactly as written; you may reorder them and spread them through the message. Add only words that "
@@ -81,6 +88,9 @@ def keeps_facts(orig: str, new: str, mode: str) -> bool:
     if mode == "long":
         return (not _DEVA.search(new) and len(new.split()) >= 12
                 and set(m.lower() for m in _CITY.findall(new)) <= set(m.lower() for m in _CITY.findall(orig)))
+    if mode == "deva":  # mostly Devanagari: at most 2 Latin words besides code tokens
+        latin = [w for w in re.findall(r"[A-Za-z][A-Za-z.-]*", new) if not _CODE.fullmatch(w)]
+        return bool(_DEVA.search(new)) and len(latin) <= 2
     return bool(_DEVA.search(new)) if mode == "hi" else not _DEVA.search(new)
 
 
@@ -100,11 +110,14 @@ def main():
     ap.add_argument("--hi-share", type=float, default=0.6)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--exclude", nargs="*", help="files whose ids must not be used (held-out tests)")
-    ap.add_argument("--mode", default="", help="'long' = long enquiry rewrites (labelled rows with 3+ specs)")
+    ap.add_argument("--mode", default="", help="'long' = long enquiry rewrites (labelled rows with 3+ specs); "
+                    "'deva' = fully Devanagari with transliterated English words")
+    ap.add_argument("--avoid", nargs="*", help="earlier augmentation files: their source rows are not reused")
     a = ap.parse_args()
     rng = random.Random(23)
     rows = [json.loads(l) for l in open(a.train, encoding="utf-8") if l.strip()]
     ex = {json.loads(l)["id"] for f in (a.exclude or []) for l in open(f, encoding="utf-8") if l.strip()}
+    ex |= {json.loads(l)["id"].rsplit("-", 1)[0] for f in (a.avoid or []) for l in open(f, encoding="utf-8") if l.strip()}
     if a.mode == "long":
         pool = [r for r in rows if r.get("source", "").split("-")[0] in ("invent", "real") and r.get("lang", "en") == "en"
                 and r["id"] not in ex and len(r["query"].split()) <= 12 and _nspecs(r) >= 3]
@@ -146,8 +159,8 @@ def main():
             r, mode, new = fut.result()
             if keeps_facts(r["query"], new, mode):
                 row = dict(r, id=f"{r['id']}-{mode}", query=new, prompt=build_prompt(new), orig_query=r["query"],
-                           lang=r.get("lang", "en") if mode == "long" else mode,
-                           source="long-aug" if mode == "long" else "translate-aug")
+                           lang=r.get("lang", "en") if mode == "long" else ("hi" if mode == "deva" else mode),
+                           source={"long": "long-aug", "deva": "deva-aug"}.get(mode, "translate-aug"))
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
                 kept += 1

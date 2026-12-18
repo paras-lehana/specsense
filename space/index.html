@@ -209,10 +209,10 @@
   const PAGE = 20;
   function item(r) {
     const others = I.keys.filter(k => k !== I.main).map((k, j) => col(r.o[k], I.models[j]));
+    const cmp = r.g ? `<details class="cmp"><summary>Compare with the reference label and earlier models</summary>
+      <div class="cols">${col(r.g, "Reference label")}${others.join("")}</div></details>` : "";
     return `<article class="q"><h3>${esc(r.q)}<small>${esc(r.s)}</small></h3>
-      ${r.card || `<div class="panel bad">The released model's answer was not valid JSON.</div>`}
-      <details class="cmp"><summary>Compare with the reference label and earlier models</summary>
-      <div class="cols">${col(r.g, "Reference label")}${others.join("")}</div></details></article>`;
+      ${r.card || `<div class="panel bad">The released model's answer was not valid JSON.</div>`}${cmp}</article>`;
   }
   function page() {
     list.insertAdjacentHTML("beforeend", rows.slice(shown, shown + PAGE).map(item).join(""));
@@ -234,6 +234,8 @@
     rows = D.filter(r => !q || r.q.toLowerCase().includes(q));
     count.textContent = `${rows.length} queries`;
     const meta = I.tests.find(x => x.test === t) || {f1: {}};
+    if (meta.featured) { scores.innerHTML = "Selected queries across industries, no reference label: the released model's " +
+      "explained answer, its confidence, and invented products ranked for that buyer."; list.innerHTML = ""; shown = 0; page(); return; }
     scores.innerHTML = "Value F1 on this test: " + I.models.map((m, j) => {
       const v = meta.f1[m]; const s = `${esc(m)} ${v == null ? "–" : v.toFixed(1)}`;
       return I.keys[j] === I.main ? `<b>${s}</b>` : s;

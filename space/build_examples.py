@@ -80,6 +80,25 @@ def main():
     if main_key == "N":
         models = models[:3]
     index = []
+    # featured queries first: no reference label, the released model's explained answer only
+    show = load(ROOT / "runs/kaggle_work/test_showcase.jsonl")
+    sp = load(c3.pred_path(main_key, "showcase"))
+    if not sp:  # an earlier confidence run may hold the showcase answers
+        sp = next((load(p) for p in sorted(ROOT.glob(f"runs/v*/eval/*/pred_run{main_key}_showcase.jsonl"), reverse=True)), {})
+    if show and sp:
+        sc_conf = {i: r["conf"] for i, r in sp.items() if r.get("conf")}
+        rows = []
+        for i, r in show.items():
+            if i not in sp:
+                continue
+            main = out_of(sp, i)
+            card = to_html(explain(r["query"], main, sc_conf.get(i)), css=False) if isinstance(main, dict) else ""
+            rows.append({"id": i, "q": r["query"], "s": "featured", "g": None, "card": card, "o": {}})
+        (data / "showcase.js").write_text("window.SS_DATA=window.SS_DATA||{};window.SS_DATA[\"showcase\"]="
+                                          + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+        index.append({"test": "showcase", "title": f"Featured: {len(rows)} queries across industries", "n": len(rows),
+                      "conf": bool(sc_conf), "f1": {}, "featured": True})
+        print("showcase", len(rows), "rows, confidence:", len(sc_conf))
     for t in SHOWN:
         gp = ROOT / c3.GOLD[t]
         if not gp.exists():

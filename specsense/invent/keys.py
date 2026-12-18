@@ -129,13 +129,20 @@ def cmd_cluster(a):
     print(f"{len(concepts)} concepts from {len(counts)} keys; {merged} keys mapped to another name")
 
 
-def canon_label(lab: dict, keymap: dict, concepts_by: dict) -> dict:
+def top_cat(lab: dict) -> str:
+    return str(lab.get("category", "")).split(">")[0].strip().lower()
+
+
+def canon_label(lab: dict, keymap: dict, concepts_by: dict, cat_choice: dict | None = None) -> dict:
+    """Rename each key to its concept's canonical name. With cat_choice, the canonical name is the concept member
+    this top category uses most (bulb "wattage" stays wattage even if "power" wins overall)."""
+    tc = top_cat(lab)
     for s in lab.get("specs", []):
         k = norm_key(s["key"])
-        ck = keymap.get(k, k)
+        concept = keymap.get(k, k)
+        ck = (cat_choice or {}).get((tc, concept), concept)
         others = [x for x in [k] + [norm_key(y) for y in s.get("also_called", [])] if x and x != ck]
-        # prefer names the data uses most for this concept
-        ranked = [n for n in concepts_by.get(ck, []) if n != ck]
+        ranked = [n for n in concepts_by.get(concept, []) if n != ck]  # names the data uses most for this concept
         seen, out = set(), []
         for n in ranked[:3] + others:
             if n not in seen and n != ck:
@@ -150,24 +157,31 @@ def cmd_apply(a):
     m = json.loads(Path(a.map).read_text(encoding="utf-8"))
     keymap = m["keymap"]
     concepts_by = {c["canonical"]: c["names"] for c in m["concepts"]}
+    rows = [json.loads(l) for l in open(a.inp, encoding="utf-8") if l.strip()]
+    cat_choice = None
+    if not a.global_names:  # pass 1: per (top category, concept), the member name used most in that category
+        use = defaultdict(Counter)
+        for r in rows:
+            lab = label_of(r)
+            for s in (lab or {}).get("specs", []):
+                k = norm_key(s.get("key"))
+                use[(top_cat(lab), keymap.get(k, k))][k] += 1
+        cat_choice = {tc_c: c.most_common(1)[0][0] for tc_c, c in use.items()}
     n = changed = 0
     with open(a.out, "w", encoding="utf-8") as f:
-        for line in open(a.inp, encoding="utf-8"):
-            if not line.strip():
-                continue
-            r = json.loads(line)
+        for r in rows:
             lab = label_of(r)
             if lab:
-                before = [s["key"] for s in lab.get("specs", [])]
-                lab = canon_label(lab, keymap, concepts_by)
-                changed += sum(x != norm_key(s["key"]) for x, s in zip(map(norm_key, before), lab["specs"]))
+                before = [norm_key(s["key"]) for s in lab.get("specs", [])]
+                lab = canon_label(lab, keymap, concepts_by, cat_choice)
+                changed += sum(x != norm_key(s["key"]) for x, s in zip(before, lab["specs"]))
                 if isinstance(r.get("label"), dict):
                     r["label"] = lab
                 else:
                     r["completion"] = dumps(lab)
             n += 1
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    print(f"{n} rows, {changed} spec keys renamed")
+    print(f"{n} rows, {changed} spec keys renamed ({'global' if a.global_names else 'per-category'} canonical names)")
 
 
 def main():
@@ -188,6 +202,7 @@ def main():
     p.add_argument("inp")
     p.add_argument("out")
     p.add_argument("--map", required=True)
+    p.add_argument("--global-names", action="store_true", help="one canonical name per concept everywhere")
     p.set_defaults(f=cmd_apply)
     a = ap.parse_args()
     a.f(a)

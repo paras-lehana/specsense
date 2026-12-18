@@ -89,6 +89,17 @@ HINGLISH = {"chahiye", "chahie", "wala", "wali", "wale", "ka", "ki", "ke", "hai"
             "kya", "mein", "me", "ke liye", "liye", "bhai", "rate", "batao", "milega", "chaiye", "chiye", "wla"}
 
 
+OFF_TOPIC = re.compile(r"\b(guidelines?|support groups?|referral forms?|resources for|therapy|counsel+ing|syllabus|course|"
+                       r"jobs?|salary|license key|pdf|how to|what is|meaning|recipe|tutorial|near me jobs)\b", re.I)
+FILLER = {"approx", "need", "needed", "looking", "for", "supplier", "suppliers", "of", "sasta", "chahiye", "original",
+          "only", "genuine", "wholesale", "mein", "wala", "wali", "in", "with", "price", "rate", "the", "a", "pcs", "buy",
+          "best", "milega", "bhi", "chalega", "required", "want", "list", "kitne", "ka"}
+
+
+def core_tokens(q: str) -> frozenset:
+    return frozenset(t for t in re.findall(r"[a-z0-9.]+", q.lower()) if t not in FILLER)
+
+
 def guess_lang(q: str) -> str:
     if _DEVA.search(q):
         return "hi"
@@ -112,7 +123,7 @@ def guess_industry(q: str, industries: list[str]) -> str:
 
 def cmd_parse(a):
     from specsense.invent.run_invent import BATCHES
-    stats, out, seen = collections.Counter(), [], set()
+    stats, out, seen, cores = collections.Counter(), [], set(), {}
     for path in a.exclude or []:
         for line in open(path, encoding="utf-8"):
             if line.strip():
@@ -135,6 +146,15 @@ def cmd_parse(a):
                 stats["drop_duplicate"] += 1
                 continue
             seen.add(q.lower())
+            if OFF_TOPIC.search(q):
+                stats["drop_off_topic"] += 1
+                continue
+            ct = core_tokens(q)  # near-duplicates: same words up to filler, or >= 75% token overlap with a kept row
+            if ct and any(len(ct & c) / len(ct | c) >= a.near_dup for t in ct for c in cores.get(t, [])):
+                stats["drop_near_duplicate"] += 1
+                continue
+            for t in ct:
+                cores.setdefault(t, []).append(ct)
             obj = parse_output(comp)
             meta = (obj or {}).get("_meta") or {}
             lab = clean_label(obj, q, stats, "invent")
@@ -301,6 +321,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--csv", default="", help="also write the labelling CSV (id, prompt, query, source)")
     p.add_argument("--exclude", nargs="*", help="jsonl files whose queries must not appear (test sets)")
+    p.add_argument("--near-dup", type=float, default=0.75, help="token-overlap threshold for near-duplicate queries")
     p.set_defaults(f=cmd_parse)
     p = sp.add_parser("agree")
     p.add_argument("parsed")

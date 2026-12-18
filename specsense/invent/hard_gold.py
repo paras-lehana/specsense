@@ -28,7 +28,18 @@ FIXES = {
     "hard-064": [("key", "material", "application", ["suitable for", "fabric"])],
     "hard-125": [("key", "model", "compatible vehicle", ["vehicle model", "car model"])],
     "hard-178": [("field", "city", None)],
+    "hard-014": [("key", "colour", "colour temperature", ["light colour", "cct"])],
+    "hard-096": [("field", "qty", None)],  # "1 kit" was invented; "for 1 acre" is the coverage spec
 }
+# Weight or volume of the pack is the spec "pack size" (prefer), not an order quantity (policy rule 7, 18 Dec).
+PACK = {"hard-056": "20 Litre", "hard-057": "4 Litre", "hard-058": "1 kg", "hard-060": "50 kg", "hard-061": "2.5 Litre",
+        "hard-093": "45 kg", "hard-095": "10 g", "hard-098": "50 kg", "hard-100": "25 kg", "hard-101": "10 kg",
+        "hard-102": "15 Litre", "hard-105": "1 kg", "hard-106": "1 Litre", "hard-114": "2 kg", "hard-115": "5 Litre",
+        "hard-116": "100 g", "hard-124": "1 Litre", "hard-168": "1 Litre", "hard-186": "10 kg", "hard-187": "15 Litre"}
+for _id, _v in PACK.items():
+    FIXES.setdefault(_id, []).extend([
+        ("field", "qty", None),
+        ("add", {"key": "pack size", "value": _v, "match": "prefer", "also_called": ["packaging size", "pack weight"]}, 99)])
 
 
 def apply_fixes(label: dict, edits: list) -> dict:
@@ -41,7 +52,7 @@ def apply_fixes(label: dict, edits: list) -> dict:
         elif e[0] == "drop":
             specs = [s for s in specs if s["key"] != e[1]]
         elif e[0] == "add":
-            specs.insert(e[2] - 1, dict(e[1]))
+            specs.insert(min(e[2] - 1, len(specs)), dict(e[1]))
         elif e[0] == "match":
             for s in specs:
                 if s["key"] == e[1]:

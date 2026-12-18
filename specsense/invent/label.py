@@ -43,6 +43,10 @@ Query: need 200 kg turmeric powder salem variety 3% curcumin delhi
 {"product": "turmeric powder", "category": "Spices > Turmeric Powder", "specs": [{"rank": 1, "key": "variety", "value": "Salem", "match": "must", "also_called": ["origin", "type"]}, {"rank": 2, "key": "curcumin content", "value": "3%", "match": "near", "also_called": ["curcumin", "purity"]}], "qty": "200 kg", "city": "Delhi"}
 
 Example
+Query: refined soyabean oil 15 litre tin fortune 20 pcs
+{"product": "soyabean oil", "category": "Edible Oils > Soyabean Oil", "specs": [{"rank": 1, "key": "type", "value": "Refined", "match": "must", "also_called": ["processing type", "grade"]}, {"rank": 2, "key": "pack size", "value": "15 Litre", "match": "prefer", "also_called": ["packaging size", "pack weight"]}, {"rank": 3, "key": "packaging type", "value": "Tin", "match": "prefer", "also_called": ["packaging", "pack type"]}, {"rank": 4, "key": "brand", "value": "Fortune", "match": "prefer", "also_called": ["make", "manufacturer"]}], "qty": "20 pcs"}
+
+Example
 Query: 8gb 128gb samsung phone
 {"product": "smartphone", "category": "Mobile Phones > Smartphones", "specs": [{"rank": 1, "key": "ram", "value": "8 GB", "match": "must", "also_called": ["memory", "ram size"]}, {"rank": 2, "key": "internal storage", "value": "128 GB", "match": "must", "also_called": ["storage", "rom"]}, {"rank": 3, "key": "brand", "value": "Samsung", "match": "must", "also_called": ["make", "manufacturer"]}]}""")
 

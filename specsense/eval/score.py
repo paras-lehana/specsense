@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -36,11 +37,21 @@ def load(path: str) -> dict[str, dict]:
         return {r["id"]: r for r in (json.loads(l) for l in f if l.strip())}
 
 
+_UNITS = {"in": ("inches", "inch", "in"), "ft": ("feet", "foot", "ft"), "l": ("litres", "litre", "liters", "liter", "ltrs", "ltr", "lt", "l"),
+          "m": ("meters", "meter", "metres", "metre", "mtrs", "mtr", "m"), "kg": ("kgs", "kg", "kilogram", "kilograms"),
+          "g": ("grams", "gram", "gms", "gm", "g"), "ton": ("tonnes", "tonne", "tons", "ton"), "a": ("amperes", "ampere", "amps", "amp", "a"),
+          "pc": ("pieces", "piece", "pcs", "pc", "nos", "no")}
+_UNIT_RE = re.compile(r"(\d)(" + "|".join(sorted({u for us in _UNITS.values() for u in us}, key=len, reverse=True)) + r")\b")
+_UNIT_OF = {u: k for k, us in _UNITS.items() for u in us}
+
+
 def vnorm(v) -> str:
+    """Value as compared by the scorer: case, spacing, and unit spelling ("15 ltr" = "15 Litre", "9 x 4 inches" = "9x4 in")."""
     t = norm_text(v)
     for a, b in (("three phase", "3phase"), ("single phase", "1phase"), ("3 phase", "3phase"), ("1 phase", "1phase"),
-                 ("horsepower", "hp"), ("kilowatt", "kw"), ("volt", "v"), ("watts", "w"), ("watt", "w"), ("inches", "inch")):
+                 ("horsepower", "hp"), ("kilowatt", "kw"), ("volt", "v"), ("watts", "w"), ("watt", "w")):
         t = t.replace(a, b)
+    t = _UNIT_RE.sub(lambda m: m.group(1) + _UNIT_OF[m.group(2)], t)
     return t.replace(" ", "")
 
 

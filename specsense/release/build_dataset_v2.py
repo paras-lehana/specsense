@@ -18,6 +18,9 @@ OUT = ROOT / "release/hf_dataset_v2"
 PHONE = re.compile(r"(?<![0-9])(?:\+?91[ -]?)?[6-9][0-9]{9}(?![0-9])")
 EMAIL = re.compile(r"[\w.+-]+@[a-z0-9-]+\.[a-z.]+", re.I)
 TEXT = ("query", "prompt", "orig_query")
+# One column set for every file of config v2: the dataset viewer needs the same columns in all splits of a config.
+V2_COLS = ("id", "query", "prompt", "completion", "source", "industry", "lang", "style", "difficulty", "batch", "tags",
+           "seen", "orig_query")
 
 
 def scrub(s: str) -> str:
@@ -25,7 +28,7 @@ def scrub(s: str) -> str:
     return "\n".join(re.sub(r" {2,}", " ", line).strip() for line in s.split("\n"))
 
 
-def copy(src: Path, dst: Path) -> tuple[int, int]:
+def copy(src: Path, dst: Path, cols: tuple | None = None) -> tuple[int, int]:
     n = fixed = 0
     dst.parent.mkdir(parents=True, exist_ok=True)
     with open(dst, "w", encoding="utf-8") as f:
@@ -39,6 +42,8 @@ def copy(src: Path, dst: Path) -> tuple[int, int]:
             for k in TEXT:
                 if isinstance(r.get(k), str) and (PHONE.search(r[k]) or EMAIL.search(r[k])):
                     raise SystemExit(f"{src}: {r['id']} still has a phone number or e-mail")
+            if cols:  # same columns everywhere, missing ones as ""
+                r = {k: "" if r.get(k) is None else str(r[k]) for k in cols}
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
             n += 1
     return n, fixed
@@ -56,9 +61,9 @@ V2_CFG = """configs:
   - split: test_hindi
     path: v2/test_hindi.jsonl
   - split: test_synthetic
-    path: final/test_synthetic.jsonl
+    path: v2/test_synthetic.jsonl
   - split: test_real
-    path: real/test_real_silver.jsonl
+    path: v2/test_real.jsonl
 - config_name: default"""
 
 V2_SECTION = """## v2 (config `v2`, December 2026)
@@ -73,15 +78,16 @@ checked by our validator, key canonicalisation and a category vote per product.
 | `test_broad` | 468 | invented queries across 35 industries, held out by product: 290 rows on 84 products that never appear in `train` | Adaptive Data + validator (**silver**) |
 | `test_hard` | 192 | hand-written hard queries: cue words, look-alike numbers, long messages, negations, part numbers | model labels, every row read and corrected by hand |
 | `test_hindi` | 119 | natural queries: 90 in Devanagari, 29 in Hinglish | Adaptive Data labels, every row read and corrected by hand |
-| `test_synthetic`, `test_real` | 400, 199 | the v1 tests, unchanged | as in v1 |
+| `test_synthetic`, `test_real` | 400, 199 | the v1 tests, unchanged (copies with the v2 columns) | as in v1 |
 
 - **Format.** `train` uses the compact v2 label: `{{product, category, specs: [{{key, value, match}}], qty?, city?}}`,
   with specs in rank order. The other names of each key are in `v2/registry.json` (by product, then by top
   category, then global); `expand()` in the [model card](https://huggingface.co/suleh/specsense-qwen3.5-4b) adds
   `rank` and `also_called`. The test splits keep the full v1 label (with `rank` and `also_called`), so both formats
   can be scored with the same [scorer](https://github.com/paras-lehana/specsense/blob/main/specsense/eval/score.py).
-- **Extra columns** (v2 rows): `industry`, `style`, `difficulty`, `lang` (`en`, `hi`, `hinglish`), `batch`, `tags`;
-  `orig_query` on rewrites (the invented query it came from); `seen` on `test_broad`.
+- **Columns** (every v2 split has the same set; empty when not applicable): `id`, `query`, `prompt`, `completion`,
+  `source`, `industry`, `lang` (`en`, `hi`, `hinglish`), `style`, `difficulty`, `batch`, `tags`, `seen` (`test_broad`:
+  seen or unseen product), `orig_query` (rewrites: the invented query it came from).
 - **No leakage.** Test rows are excluded from `train` by id and by normalised query text; rewrites of a test query
   are excluded too.
 - **Privacy.** One real query contained a phone number; it was removed from `train` (v1 and v2) in this upload.
@@ -117,9 +123,10 @@ def main():
         shutil.rmtree(OUT)
     jobs = [(a.train, "v2/train.jsonl"), ("data/v2/test_broad.jsonl", "v2/test_broad.jsonl"),
             ("data/v2/test_hard.jsonl", "v2/test_hard.jsonl"), ("data/v2/test_hindi.jsonl", "v2/test_hindi.jsonl"),
-            ("data/final/train.jsonl", "final/train.jsonl")]
+            ("release/hf_dataset/test_synthetic.jsonl", "v2/test_synthetic.jsonl"),
+            ("data/final/test_real_silver.jsonl", "v2/test_real.jsonl"), ("data/final/train.jsonl", "final/train.jsonl")]
     for src, dst in jobs:
-        n, fixed = copy(ROOT / src, OUT / dst)
+        n, fixed = copy(ROOT / src, OUT / dst, V2_COLS if dst.startswith("v2/") else None)
         print(f"{dst}: {n} rows, {fixed} fields scrubbed")
     shutil.copy2(ROOT / a.registry, OUT / "v2/registry.json")
     print("v2/registry.json from", a.registry)

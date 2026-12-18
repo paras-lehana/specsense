@@ -86,7 +86,7 @@ The confidences are read from the model's token probabilities in one teacher-for
 def main():
     s = T.stats()
     lessons = "\n".join(f"{i}. {x}" for i, x in enumerate(T.LESSONS_V2 + T.LESSONS_V3, 1))
-    head = HEADER.format(n=s["n"], intro_short=T.intro(short=True).split("** ", 1)[-1], img=IMG,
+    head = HEADER.format(n=s["n"], intro_short=T.intro(short=True).replace(T.RUNS_INDEX, "results/runs/README.md"), img=IMG,
                          explorer=T.EXPLORER, kaggle=T.KAGGLE, colab=T.COLAB, dataset=T.DATASET, video=T.VIDEO)
     block = BLOCK.format(n=s["n"], intro=T.intro().replace(T.RUNS_INDEX, "results/runs/README.md"),
                          table=T.table().replace(T.GH + "/blob/main/", ""), headline=T.headline(),
@@ -96,6 +96,9 @@ def main():
     txt = p.read_text(encoding="utf-8")
     rest = txt[txt.index("<!-- V2:START -->"):]
     rest = rest.replace("## SpecSense v2 (December 2026)", "## SpecSense v2 (previous release, run N)", 1)
+    # honesty fix carried into the v2 text: the hard test was written and its labels read by an agent, not by hand
+    rest = rest.replace("192 hand-written hard queries, every label read", "192 queries written to probe known failures, "
+                        "every label re-read by a reviewer agent")
     p.write_text(head + "\n" + block + "\n\n" + rest, encoding="utf-8")
     print("README:", s["n"], "runs; released", T.best_key(), RUNS[T.best_key()]["change"][:60])
 

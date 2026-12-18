@@ -1,7 +1,7 @@
 """Assemble the v3 data: the universe test (products held out of training), the Amazon test, and the training set.
 
-usage: python -m specsense.invent.build_v3 --universe runs/v3/label/u_canon.jsonl --esci runs/v3/esci/canon.jsonl \
-           --base data/v3_R_v1/train.jsonl --out data/v3_T_v1 [--per-industry 3]
+usage: python -m specsense.invent.build_v3 [--universe runs/v3/label/u_canon.jsonl] [--esci runs/v3/esci/canon.jsonl] \
+           --base data/v3_R_v1/train.jsonl --out data/v3_U_v1 [--per-industry 2] [--no-tests]
 - every new row goes through clean_labels (the critic's error patterns, fixed by rule)
 - universe test: per industry, the products with the most invented rows among those that appear at most twice in the
   base training set; ALL rows of those products leave training
@@ -49,18 +49,19 @@ def cleaned(rs: list, hits: collections.Counter) -> list:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", required=True)
-    ap.add_argument("--esci", required=True)
+    ap.add_argument("--universe", default="", help="labelled universe rows; empty = no universe rows")
+    ap.add_argument("--esci", default="", help="labelled ESCI rows; empty = no Amazon rows (run T)")
     ap.add_argument("--base", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-industry", type=int, default=2)
     ap.add_argument("--min-rows", type=int, default=6)
+    ap.add_argument("--no-tests", action="store_true", help="do not (re)write data/v3/test_*.jsonl")
     a = ap.parse_args()
     rep, hits = collections.Counter(), collections.Counter()
     base = rows(a.base)
     base_prod = collections.Counter(pn(json.loads(r["completion"])["product"]) for r in base)
-    uni = cleaned(rows(a.universe), hits)
-    esci = cleaned(rows(a.esci), hits)
+    uni = cleaned(rows(a.universe), hits) if a.universe else []
+    esci = cleaned(rows(a.esci), hits) if a.esci else []
     # universe test: products (almost) never seen in training, the best-covered ones per industry
     by_ind = collections.defaultdict(collections.Counter)
     for r in uni:
@@ -94,7 +95,9 @@ def main():
         for r in train:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     (ROOT / "data/v3").mkdir(parents=True, exist_ok=True)
-    for name, rs in (("test_universe", test_u), ("test_amazon", test_a)):
+    for name, rs, src in (() if a.no_tests else (("test_universe", test_u, a.universe), ("test_amazon", test_a, a.esci))):
+        if not src:  # a test is only (re)written from its own source
+            continue
         with open(ROOT / f"data/v3/{name}.jsonl", "w", encoding="utf-8") as f:
             for r in rs:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")

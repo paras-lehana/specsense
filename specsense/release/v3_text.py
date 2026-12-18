@@ -22,7 +22,7 @@ TESTS = [  # key, short name, what it measures
     ("universe", "Universe", "invented queries on products held out of training, 12 industries, known confusions"),
     ("amazon", "Amazon", "real English shopping queries (Amazon ESCI), labelled under our Blueprint"),
     ("broad", "Broad", "468 invented queries across 35 industries, 290 on 84 unseen products"),
-    ("hard", "Hard", "192 hand-written hard queries: cue words, look-alike numbers, negations, long messages"),
+    ("hard", "Hard", "192 queries written to probe known failures: cue words, look-alike numbers, negations, long messages"),
     ("hindi", "Hindi", "119 natural queries, 90 in Devanagari and 29 in Hinglish"),
     ("real", "Real", "199 real buyer queries from a large Indian B2B marketplace (motors)"),
     ("synthetic", "Synthetic", "400 rule-labelled queries over 26 product types (the v1 test)"),
@@ -75,8 +75,11 @@ def intro(short: bool = False) -> str:
             + (f", v3 = run {rel['v3']}" if "v3" in rel else "") + ". "
             f"Every run has its own page (data, settings, every metric, a paired bootstrap against its parent, the "
             f"evaluation log) and its own adapter on a Hugging Face branch: [all training runs]({RUNS_INDEX}).")
-    if short:
-        return text
+    if short:  # one line for page headers
+        vs = f"v1 = run {rel.get('v1', 'C')}, v2 = run {rel.get('v2', 'N')}" + (f", v3 = run {rel['v3']}" if "v3" in rel else "")
+        return (f"Each is a complete LoRA fine-tune with Adaption AutoScientist that changes one thing from its parent "
+                f"and is scored on the same held-out tests ({sizes}; {vs}). "
+                f"[Every run, with its own page, scores and adapter]({RUNS_INDEX}).")
     return text + ("\n\nValue F1 is the share of spec values found, unit-aware (%). *All 1,378* pools the five tests "
                    "every run since v2 was scored on; *Universe* and *Amazon* are the v3 tests.")
 
@@ -134,6 +137,8 @@ WHATSNEW = "_pending_"
 DATA_TABLE = "_pending_"
 LIMITS = "_pending_"
 LINEAGE = "_pending_"
+DECK_CHANGES = ["_pending_"]  # 3-4 short bullets for the deck's v3 results slide
+DECK_NEXT = ["_pending_"]  # 3 short "next" bullets
 LESSONS_V2 = [
     "**Plan synthetic data by skill, not by product.** Industry clusters plus batches for hard cases, Hindi and long "
     "messages, with a held-out test for each claim. Broad invented data was the single biggest lever (+14 on broad).",
@@ -151,4 +156,12 @@ LESSONS_V2 = [
     "rewrites did not fix it: the misses are unknown transliterations.",
     "**Past 4B, size did not help; data did.** Same data and recipe: 2B 86.0, 4B 89.8, 9B 89.8 at 2.5x the GPU time.",
 ]
-LESSONS_V3 = []  # added from the v3 runs
+LESSONS_V3 = [
+    "**Cleaner labels did not move the score.** A reviewer agent re-read the tests against the labelling rules; we "
+    "fixed the same error patterns in training by rule (run R). The model fitted them (eval loss 0.058 to 0.044) but "
+    "scored the same (-0.4, CI -1.1 to +0.2), and lost 1.9 on the real test, whose silver labels keep the old patterns.",
+    "**A higher learning rate fits the easy rows, not the hard ones.** Run S (2e-4) gained 1.5 on rule-made synthetic "
+    "queries, nothing elsewhere, and over-fitted by the last epoch (eval loss 0.041 to 0.052). 1e-4 stays.",
+    "**Confidence from token probabilities is worth showing.** Values the model gives at least 90% are right 94% of "
+    "the time; below 90%, 68%. Which spec comes first is the least honest part (expected calibration error 0.15).",
+]  # T/U lessons appended when they are scored

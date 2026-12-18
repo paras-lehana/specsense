@@ -53,8 +53,9 @@ def card(stats: dict) -> str:
     s = (ROOT / "release/hf_dataset_v2/README.md").read_text(encoding="utf-8")
     reps = [("configs:\n- config_name: v2", V3_CFG),
             ("## v2 (config `v2`, December 2026)", V3_SECTION.format(**stats) + "## v2 (config `v2`, December 2026)"),
-            ("model labels, every row read and corrected by hand", "model labels, every row read and corrected"),
-            ("Adaptive Data labels, every row read and corrected by hand", "Adaptive Data labels, every row read and corrected")]
+            ("model labels, every row read and corrected by hand", "model labels, every row re-read and corrected by a reviewer agent"),
+            ("Adaptive Data labels, every row read and corrected by hand", "Adaptive Data labels, every row re-read and corrected by a reviewer agent"),
+            ("hand-written hard queries", "hard queries written to probe known failures")]
     for a, b in reps:
         if a not in s:
             raise SystemExit(f"dataset card: anchor not found: {a[:50]!r}")

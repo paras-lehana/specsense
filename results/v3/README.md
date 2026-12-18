@@ -8,12 +8,12 @@ Value F1 (%) of every training run on every test, from `python -m specsense.eval
 
 | Run | What changed | all | all_checked | synthetic | real | hard | broad | hindi | broad_checked | hard_checked | hindi_checked |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| run A | v1: synthetic rows only (scored on the v1 tests) |  |  | 95.4 | 60.7 |  |  |  |  |  |  |
-| run B | v1: + real motor queries, LR 1e-5 (v1 tests) |  |  | 72.8 | 73.2 |  |  |  |  |  |  |
+| run A | v1: synthetic rows only (scored on the v1 tests) | 70.9 | 70.8 | 95.4 | 60.7 | 72.2 | 62.5 | 44.0 | 62.3 | 72.5 | 43.5 |
+| run B | v1: + real motor queries, LR 1e-5 (v1 tests) | 70.6 | 70.5 | 72.8 | 73.2 | 75.9 | 70.1 | 54.2 | 70.2 | 75.5 | 53.4 |
 | Qwen3.5-4B base (zero-shot) | the model every run starts from | 50.4 | 50.4 | 47.3 | 41.9 | 58.9 | 54.1 | 46.6 | 54.1 | 58.7 | 46.8 |
 | SpecSense v1 (run C) | v1 release: 2k real motor queries + 3.9k synthetic | 78.5 | 78.5 | 94.3 | 81.7 | 78.9 | 71.4 | 53.9 | 71.4 | 79.3 | 52.7 |
-| run D | invented 3.4k + v1 real + 1.5k synthetic, format v1 |  |  | 82.6 | 82.9 | 87.6 | 85.8 |  | 86.1 | 87.7 |  |
-| run E | D + 2k spec-master titles, format v1 |  |  | 81.3 | 85.1 | 87.0 | 85.6 |  | 85.9 | 86.9 |  |
+| run D | invented 3.4k + v1 real + 1.5k synthetic, format v1 | 83.9 | 83.9 | 82.6 | 82.9 | 87.6 | 85.8 | 75.1 | 86.1 | 87.7 | 73.5 |
+| run E | D + 2k spec-master titles, format v1 | 83.6 | 83.6 | 81.3 | 85.1 | 87.0 | 85.6 | 74.0 | 85.9 | 86.9 | 72.5 |
 | run G | D data, compact format | 85.9 | 85.8 | 86.2 | 85.4 | 87.5 | 87.3 | 75.7 | 87.4 | 87.6 | 74.2 |
 | run F | compact; + all 3.9k synthetic + Hindi (natural + translated) | 87.8 | 87.7 | 92.0 | 85.9 | 88.3 | 87.2 | 77.5 | 87.4 | 88.4 | 76.0 |
 | run H | F + more invented + long-message rewrites | 87.1 | 87.1 | 91.1 | 84.8 | 87.0 | 86.9 | 78.8 | 87.0 | 87.1 | 77.3 |

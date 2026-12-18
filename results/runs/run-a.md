@@ -21,17 +21,19 @@
 
 ## Scores
 
-| Metric | Real | Synth. |
-|---|---|---|
-| value F1 | 60.7 | 95.4 |
-| must F1 | 50.9 | 93.6 |
-| tier accuracy | 86.7 | 96.1 |
-| top-1 spec | 43.6 | 86.0 |
-| category leaf | 32.7 | 99.5 |
-| key name (with synonyms) | 86.4 | 98.8 |
-| schema valid | 83.4 | 97.0 |
-| ungrounded values (lower is better) | 18.2 | 7.3 |
-| names per key (lower is better) | 2.53 | 1.13 |
+| Metric | Broad | Hard | Hindi | Real | Synth. |
+|---|---|---|---|---|---|
+| value F1 | 62.5 | 72.2 | 44.0 | 60.7 | 95.4 |
+| must F1 | 57.7 | 60.7 | 42.3 | 50.9 | 93.6 |
+| tier accuracy | 79.7 | 75.0 | 76.7 | 86.7 | 96.1 |
+| top-1 spec | 51.0 | 51.1 | 39.3 | 43.6 | 86.0 |
+| category leaf | 28.6 | 42.7 | 44.5 | 32.7 | 99.5 |
+| key name (with synonyms) | 80.7 | 78.6 | 75.0 | 86.4 | 98.8 |
+| schema valid | 87.0 | 94.8 | 89.9 | 83.4 | 97.0 |
+| ungrounded values (lower is better) | 10.5 | 8.1 | 47.6 | 18.2 | 7.3 |
+| names per key (lower is better) | 2.83 | 3.28 | 2.12 | 2.53 | 1.13 |
+
+Value F1 over all 1,378 rows: **70.9** (agent-checked gold: 70.8)
 
 ## Files
 

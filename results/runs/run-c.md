@@ -36,6 +36,8 @@
 
 Value F1 over all 1,378 rows: **78.5** (agent-checked gold: 78.5)
 
+Against parent run B (paired bootstrap, 1,378 rows): **+7.89** value F1, 95% CI [+6.63, +9.37].
+
 ## Files
 
 - Adapter: [`suleh/specsense-qwen3.5-4b` branch `run-c`](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-c) (`PeftModel.from_pretrained(base, "suleh/specsense-qwen3.5-4b", revision="run-c")`)

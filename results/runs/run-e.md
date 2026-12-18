@@ -22,17 +22,21 @@
 
 ## Scores
 
-| Metric | Broad | Hard | Real | Synth. |
-|---|---|---|---|---|
-| value F1 | 85.6 | 87.0 | 85.1 | 81.3 |
-| must F1 | 82.4 | 82.5 | 81.9 | 74.5 |
-| tier accuracy | 90.0 | 91.2 | 97.1 | 87.1 |
-| top-1 spec | 74.9 | 71.0 | 80.4 | 66.5 |
-| category leaf | 66.2 | 63.5 | 69.3 | 86.8 |
-| key name (with synonyms) | 90.9 | 88.5 | 92.2 | 94.9 |
-| schema valid | 98.5 | 100.0 | 99.5 | 99.5 |
-| ungrounded values (lower is better) | 0.6 | 2.2 | 0.5 | 3.6 |
-| names per key (lower is better) | 2.12 | 2.62 | 1.72 | 1.65 |
+| Metric | Broad | Hard | Hindi | Real | Synth. |
+|---|---|---|---|---|---|
+| value F1 | 85.6 | 87.0 | 74.0 | 85.1 | 81.3 |
+| must F1 | 82.4 | 82.5 | 75.1 | 81.9 | 74.5 |
+| tier accuracy | 90.0 | 91.2 | 93.2 | 97.1 | 87.1 |
+| top-1 spec | 74.9 | 71.0 | 68.4 | 80.4 | 66.5 |
+| category leaf | 66.2 | 63.5 | 66.4 | 69.3 | 86.8 |
+| key name (with synonyms) | 90.9 | 88.5 | 90.6 | 92.2 | 94.9 |
+| schema valid | 98.5 | 100.0 | 100.0 | 99.5 | 99.5 |
+| ungrounded values (lower is better) | 0.6 | 2.2 | 38.2 | 0.5 | 3.6 |
+| names per key (lower is better) | 2.12 | 2.62 | 1.77 | 1.72 | 1.65 |
+
+Value F1 over all 1,378 rows: **83.6** (agent-checked gold: 83.6)
+
+Against parent run D (paired bootstrap, 1,378 rows): **-0.32** value F1, 95% CI [-0.93, +0.25] — no measurable difference.
 
 ## Files
 

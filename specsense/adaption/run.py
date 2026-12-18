@@ -77,7 +77,8 @@ def cmd_upload_label(a):
     kw = dict(
         column_mapping={"prompt": "prompt"},
         recipe_specification={"recipes": {"deduplication": True, "prompt_rephrase": False, "reasoning_traces": False}},
-        brand_controls={"blueprint": BLUEPRINT},
+        brand_controls={"blueprint": (Path(__file__).parent / a.blueprint).read_text(encoding="utf-8")
+                        if a.blueprint else BLUEPRINT},
     )
     if a.max_rows:
         kw["job_specification"] = {"max_rows": a.max_rows}
@@ -159,7 +160,9 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("models").set_defaults(f=cmd_models)
     p = sp.add_parser("upload-label"); p.add_argument("file"); p.add_argument("--name"); p.add_argument("--max-rows", type=int)
-    p.add_argument("--estimate", action="store_true"); p.add_argument("--dataset-id"); p.set_defaults(f=cmd_upload_label)
+    p.add_argument("--estimate", action="store_true"); p.add_argument("--dataset-id")
+    p.add_argument("--blueprint", help="blueprint file next to run.py (v2 broad data: blueprint_v2.md)")
+    p.set_defaults(f=cmd_upload_label)
     p = sp.add_parser("status"); p.add_argument("dataset_id"); p.set_defaults(f=cmd_status)
     p = sp.add_parser("download"); p.add_argument("dataset_id"); p.add_argument("out"); p.set_defaults(f=cmd_download)
     p = sp.add_parser("upload-raw"); p.add_argument("file"); p.set_defaults(f=cmd_upload_raw)

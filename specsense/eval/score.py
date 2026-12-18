@@ -17,11 +17,15 @@ Metrics (all in %):
   pair_order       of matched spec pairs with different gold ranks, the order agrees with gold
   must_f1          F1 of the set of deal-breaker (must) values
   ungrounded       predicted values whose numbers/words are not in the query (hallucination proxy)
+  key_consistency  for each gold spec name seen >= 3 times, the share of matched predictions that use the model's
+                   single most common name for it (100 = one name per attribute; low = many names for one attribute)
+  names_per_key    average number of distinct predicted names per gold spec name (1.0 = perfectly consistent)
 """
 from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from specsense.schema import grounded, norm_key, norm_text, parse_output, validate
@@ -46,6 +50,7 @@ def leaf(cat: str) -> str:
 
 def score(gold: dict, pred: dict) -> dict:
     n = len(gold)
+    names = defaultdict(Counter)  # gold key -> predicted key names used for it
     c = dict.fromkeys(["parse", "strict", "valid", "prod", "prod_len", "cat", "top1", "top1_n", "pairs", "pairs_ok",
                        "vm", "vp", "vg", "key_e", "key_s", "tier", "mm", "mp", "mg", "ungr"], 0)
     for gid, g in gold.items():
@@ -81,6 +86,7 @@ def score(gold: dict, pred: dict) -> dict:
         c["vm"] += len(pairs)
         for gi, pi, gs, ps in pairs:
             pk = norm_key(ps.get("key"))
+            names[norm_key(gs["key"])][pk] += 1
             ke = pk == norm_key(gs["key"])
             c["key_e"] += ke
             c["key_s"] += ke or pk in {norm_key(x) for x in gs.get("also_called", [])}
@@ -100,6 +106,10 @@ def score(gold: dict, pred: dict) -> dict:
     def pct(a, b):
         return round(100 * a / b, 1) if b else None
 
+    big = {k: v for k, v in names.items() if sum(v.values()) >= 3}
+    kc_num = sum(v.most_common(1)[0][1] for v in big.values())
+    kc_den = sum(sum(v.values()) for v in big.values())
+    npk = round(sum(len(v) for v in big.values()) / len(big), 2) if big else None
     p, r = pct(c["vm"], c["vp"]), pct(c["vm"], c["vg"])
     mp_, mr_ = pct(c["mm"], c["mp"]), pct(c["mm"], c["mg"])
     f1 = lambda x, y: round(2 * x * y / (x + y), 1) if x and y else 0.0  # noqa: E731
@@ -108,7 +118,7 @@ def score(gold: dict, pred: dict) -> dict:
             "value_p": p, "value_r": r, "value_f1": f1(p or 0, r or 0), "key_exact": pct(c["key_e"], c["vm"]),
             "key_synonym": pct(c["key_s"], c["vm"]), "tier_acc": pct(c["tier"], c["vm"]), "top1_acc": pct(c["top1"], c["top1_n"]),
             "pair_order": pct(c["pairs_ok"], c["pairs"]), "must_f1": f1(mp_ or 0, mr_ or 0),
-            "ungrounded": pct(c["ungr"], c["vp"])}
+            "ungrounded": pct(c["ungr"], c["vp"]), "key_consistency": pct(kc_num, kc_den), "names_per_key": npk}
 
 
 def main():

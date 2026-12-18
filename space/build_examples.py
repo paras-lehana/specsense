@@ -102,9 +102,12 @@ def main():
              "rows": m["rows"], "epochs": m["epochs"], "release": m.get("release"), "phase": m["phase"],
              "all": f1.get((k, "all")), "page": f"https://github.com/paras-lehana/specsense/blob/main/results/runs/{branch(k)}.md",
              "hf": hf_url(k)} for k, m in RUNS.items()]
+    cp = ROOT / f"results/v3/calibration_{main_key}.json"
+    calib = json.loads(cp.read_text(encoding="utf-8")) if cp.exists() else None
     (data / "index.js").write_text("window.SS_INDEX=" + json.dumps({"tests": index, "models": [n for _, n in models],
                                    "keys": [k for k, _ in models], "main": main_key, "runs": runs,
-                                   "base_all": f1.get(("base", "all"))}, ensure_ascii=False) + ";\n", encoding="utf-8")
+                                   "base_all": f1.get(("base", "all")), "calib": calib}, ensure_ascii=False) + ";\n",
+                                   encoding="utf-8")
     (ROOT / "space/card.css").write_text(CSS.strip() + "\n", encoding="utf-8")
 
 

@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--esci", required=True)
     ap.add_argument("--base", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--per-industry", type=int, default=3)
+    ap.add_argument("--per-industry", type=int, default=2)
     ap.add_argument("--min-rows", type=int, default=6)
     a = ap.parse_args()
     rep, hits = collections.Counter(), collections.Counter()

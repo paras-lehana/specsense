@@ -38,6 +38,17 @@
   .val { font-variant-numeric:tabular-nums; text-align:right; }
   .axis { display:grid; grid-template-columns:330px minmax(0,1fr) 46px; gap:10px; font-size:12px; color:var(--ink2); margin-top:4px; }
   .axis .ticks { position:relative; height:16px; }
+  .cal { display:grid; grid-template-columns:200px minmax(0,1fr); gap:6px 14px; align-items:center; font-size:14px; }
+  .cal .bars { display:grid; gap:3px; }
+  .cal .b { display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:8px; align-items:center; }
+  .cal .tr { position:relative; height:12px; background:#eef1f5; border-radius:6px; }
+  .cal .tr > span { position:absolute; left:0; top:0; bottom:0; border-radius:6px; }
+  .cal .hi { background:#257de0; } .cal .lo { background:#f47230; }
+  .cal .nb { font-variant-numeric:tabular-nums; color:var(--ink2); font-size:13px; }
+  .cal .nb b { color:var(--ink); }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--ink2); margin:2px 0 10px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:5px; }
+  @media (max-width:640px){ .cal { grid-template-columns:1fr; } .cal .b { grid-template-columns:minmax(0,1fr) 120px; } }
   .axis .ticks span { position:absolute; transform:translateX(-50%); }
   .runnote { font-size:13px; color:var(--ink2); margin:8px 0 0; }
   .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0 10px; }
@@ -101,6 +112,16 @@
     <p class="runnote">Value F1 (%) over all five v2 tests. Runs A and B predate these tests (scored on the v1 tests only);
       D and E predate the Hindi test. <a href="https://github.com/paras-lehana/specsense/blob/main/results/runs/README.md">Full table with every test</a>.</p></div>
 
+  <section id="calib-sec" hidden>
+  <h2 class="sec">How honest are the percentages?</h2>
+  <p class="lead">The percentages on every card are read from the model's own token probabilities, not written by it.
+    Checked against the gold answers of the tests: when the model is at least 90% sure, it is right far more often than
+    when it is not, so a search system can trust the sure answers and send the rest to a fallback.</p>
+  <div class="panel"><div class="legend"><span><i style="background:#257de0"></i>model ≥ 90% sure</span>
+    <span><i style="background:#f47230"></i>model &lt; 90% sure</span></div><div class="cal" id="cal"></div>
+    <p class="runnote" id="calnote"></p></div>
+  </section>
+
   <h2 class="sec">Every test query, explained</h2>
   <div class="controls">
     <label for="test">Test set</label>
@@ -139,6 +160,22 @@
       <span class="track">${base ? `<span class="baseline" style="left:${X(base)}"></span>` : ""}${v != null ? `<span class="dot" style="left:${X(v)}"></span>` : ""}</span>
       <span class="val">${v != null ? v.toFixed(1) : "–"}</span></a>`;
   }).join("");
+  // ---- calibration: accuracy when the model is >= 0.9 sure vs below
+  const C = I.calib;
+  if (C) {
+    const parts = [["value", "Spec value"], ["tier", "Tier (must / near / prefer)"], ["name", "Spec name"], ["first", "Which spec comes first"]];
+    const bar = (cls, acc, n, lab) => acc == null ? "" : `<div class="b" title="${esc(lab)}: right ${(100 * acc).toFixed(1)}% of ${n}">
+      <span class="tr"><span class="${cls}" style="width:${(100 * acc).toFixed(1)}%"></span></span>
+      <span class="nb"><b>${(100 * acc).toFixed(0)}% right</b> · n=${n.toLocaleString()}</span></div>`;
+    document.getElementById("cal").innerHTML = parts.filter(([k]) => C[k]).map(([k, lab]) => {
+      const r = C[k];
+      return `<span>${esc(lab)}</span><div class="bars">${bar("hi", r["acc_conf_ge_0.9"], r["n_ge_0.9"], lab + ", sure")}${bar("lo", r["acc_conf_lt_0.9"], r["n_lt_0.9"], lab + ", unsure")}</div>`;
+    }).join("");
+    document.getElementById("calnote").textContent = `Run ${C.run}, every spec it predicted on the five tests (checked gold). ` +
+      `Expected calibration error: value ${C.value.ece}, tier ${C.tier.ece}, name ${C.name.ece}, first spec ${C.first.ece} (0 = perfectly calibrated); ` +
+      `like most fine-tuned models it is over-confident, so use the percentages to rank and triage.`;
+    document.getElementById("calib-sec").hidden = false;
+  }
   document.getElementById("ticks").innerHTML = [40, 50, 60, 70, 80, 90, 100].map(t => `<span style="left:${X(t)}">${t}</span>`).join("");
   // ---- test queries
   const sel = document.getElementById("test"), find = document.getElementById("find"), list = document.getElementById("list"),

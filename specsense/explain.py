@@ -33,7 +33,9 @@ UNITS = {"w", "watt", "watts", "kw", "hp", "v", "volt", "volts", "a", "amp", "am
          "mah", "l", "ltr", "litre", "liter", "litres", "ml", "ton", "tons", "tonne", "rpm", "gsm", "kva", "bar", "psi",
          "mp", "hz", "ah", "pcs", "pc", "nos", "oz", "micron", "k", "lumens", "lm", "sqmm", "sq", "mtrs", "pieces",
          "piece", "units", "unit", "bags", "bag", "boxes", "box", "packets", "packet", "rolls", "sets", "pairs",
-         "dozen", "quintal", "litres", "meters", "metres", "kilo", "ul", "µl", "cc", "sqft", "mil", "mils"}
+         "dozen", "quintal", "litres", "meters", "metres", "kilo", "ul", "µl", "cc", "sqft", "mil", "mils", "c", "°c",
+         "degc", "deg", "degree", "degrees", "celsius", "f", "°f", "nb", "mpa", "kpa", "kgf", "kn", "nm", "lpm", "lph",
+         "cfm", "tph", "btu", "va", "mbps", "ghz", "mhz", "dpi", "ppm", "kwh", "mw", "ma", "kv", "mtr.", "yards", "yard"}
 STOP = {"for", "with", "in", "of", "the", "and", "a", "an", "to", "price", "need", "needed", "required", "require",
         "buy", "wala", "wali", "wale", "chahiye", "chahie", "chaiye", "ka", "ki", "ke", "se", "me", "mein", "hai",
         "best", "good", "cheap", "sasta", "achha", "online", "near", "supplier", "suppliers", "manufacturer",
@@ -79,6 +81,8 @@ def _atoms(text: str) -> tuple[set, set]:
     t = str(text).lower()
     nums = set(re.findall(r"\d+(?:\.\d+)?", t))
     words = set(re.findall(r"[a-z]+|[\u0900-\u097F]+", t))
+    words |= {j for j in (re.sub(r"[^a-z0-9]", "", w) for w in t.split() if re.search(r"[a-z][^a-z0-9\s]+[a-z0-9]", w))
+              if len(j) >= 2 and re.search(r"[a-z]", j)}  # l&t ~ L&T, a.o.smith ~ AO Smith
     nums |= {NUMW[w] for w in words if w in NUMW}
     words = {SYN.get(HINDI.get(w, w), HINDI.get(w, w)) for w in words}
     return nums, words
@@ -141,12 +145,28 @@ def align(query: str, obj: dict) -> list[dict]:
             prev = out[j - 1]["t"].lower().strip(".,")
             if re.search(r"\d", prev) or prev in UNITS:
                 o["kind"], o["i"] = out[j - 1]["kind"], out[j - 1]["i"]
+    for j in range(1, len(out) - 1):  # "-40 to 100", "10 x 20", "8 by 10": a joiner between two parts of one spec
+        o, a, b = out[j], out[j - 1], out[j + 1]
+        if o["kind"] == "other" and o["t"].lower() in {"to", "x", "by", "-", "se", "/", "and", "&"} \
+                and a["kind"] == b["kind"] == "spec" and a["i"] == b["i"]:
+            o["kind"], o["i"] = a["kind"], a["i"]
     return out
 
 
+_NUM = re.compile(r"(\d+)\s*[- ]\s*(\d+)/(\d+)|(\d+)/(\d+)|\d+(?:\.\d+)?")
+FRACTIONS = ["1/8", "1/4", "3/8", "1/2", "3/4", "1", "1-1/4", "1-1/2", "2"]
+
+
 def _first_num(v: str):
-    m = re.search(r"\d+(?:\.\d+)?", str(v))
-    return (float(m.group()), m) if m else (None, None)
+    """The first number in a value, fractions included: 1/4 -> 0.25, 1-1/2 -> 1.5."""
+    m = _NUM.search(str(v))
+    if not m:
+        return None, None
+    if m.group(1):
+        return int(m.group(1)) + int(m.group(2)) / max(1, int(m.group(3))), m
+    if m.group(4):
+        return int(m.group(4)) / max(1, int(m.group(5))), m
+    return float(m.group()), m
 
 
 def _fmt(x: float) -> str:
@@ -157,6 +177,10 @@ def alt_value(key: str, value: str) -> str | None:
     """A plausible different value for this spec, used to invent a competing product."""
     k, v = key.lower(), str(value)
     x, m = _first_num(v)
+    if m is not None and "/" in m.group() and not re.search(r"model|part|series|code", k):
+        f = m.group().replace(" ", "-")
+        nxt = FRACTIONS[FRACTIONS.index(f) + 1] if f in FRACTIONS[:-1] else "1"
+        return v[:m.start()] + nxt + v[m.end():]
     if x is not None and not re.search(r"model|part|series|grade|standard|code|year", k):
         if re.search(r"gb|tb", v, re.I):
             y = x * 2
@@ -342,6 +366,9 @@ def to_html(x: dict, css: bool = True) -> str:
             lbl, sty, cls = f"<b>{_e(kind)}</b>: {_e(val)}", "", f"ss-w ss-{kind}"
         h.append(f'<span><span class="{cls}" style="{sty}">{_e(" ".join(ws))}</span></span>'
                  f'<span class="ss-arrow">&rarr;</span><span class="ss-lbl">{lbl}</span>')
+    if x.get("product") and not any(k[0] == "product" for k, _ in groups):
+        h.append(f'<span class="ss-other">(not typed: inferred)</span><span class="ss-arrow">&rarr;</span>'
+                 f'<span class="ss-lbl"><b>product</b>: {_e(x.get("product"))} · {_e(x.get("category"))}</span>')
     for i, s in enumerate(specs):
         if i not in seen:
             h.append(f'<span class="ss-other">(no single word)</span><span class="ss-arrow">&rarr;</span>'
@@ -395,7 +422,7 @@ def to_html(x: dict, css: bool = True) -> str:
             ck = " · ".join(f'<span class="ss-no">&#10007; {_e(c["key"])} {_e(c["has"])} (wanted {_e(c["want"])}, '
                             f'&minus;{c["cost"]:g})</span>' for c in miss)
             ok = len(p["checks"]) - len(miss)
-            ck += (" · " if miss else "") + (f'<span class="ss-ok">&#10003; {"all " if not miss else ""}{ok} '
+            ck += (" · " if miss and ok else "") + (f'<span class="ss-ok">&#10003; {"all " if not miss else ""}{ok} '
                                              f'{"other " if miss else ""}spec{"s" if ok != 1 else ""} match</span>' if ok else "")
             h.append(f'<div class="ss-p{" ss-best" if r == 1 else ""}"><span class="ss-rk">{r}</span>'
                      f'<div><div class="ss-pt">{_e(p["title"])}</div><div class="ss-ck">{ck}</div></div>'

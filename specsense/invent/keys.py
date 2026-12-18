@@ -76,7 +76,8 @@ def cmd_collect(a):
 
 # Pairs the labelling policy keeps apart (context decides the name, or different quantities). Never merged.
 NEVER = [{"ram", "internal storage", "storage", "rom"}, {"color", "color temperature"}, {"shaft diameter", "shaft length"},
-         {"speed", "number of speeds"}, {"current", "current type"}, {"rotation type", "screw type", "rotation direction"},
+         {"speed", "number of speeds"}, {"current", "current type"}, {"storage", "storage type"},
+         {"head", "number of heads", "head type"}, {"fuel type", "engine type"}, {"door type", "number of doors"}, {"rotation type", "screw type", "rotation direction"},
          {"power", "voltage", "current", "current rating", "wattage", "capacity", "frequency"},
          {"length", "width", "height", "diameter", "thickness", "depth", "size"}, {"brand", "model number", "series"},
          {"speed", "power"}, {"material", "grade", "finish", "color"}, {"head", "height", "flow rate"},
@@ -84,7 +85,8 @@ NEVER = [{"ram", "internal storage", "storage", "rom"}, {"color", "color tempera
 
 
 MEASURED = {"power", "speed", "current", "voltage", "frequency", "capacity", "pressure", "temperature", "flow", "size",
-            "weight", "length", "width", "height", "diameter", "thickness", "torque", "range", "output", "input"}
+            "weight", "length", "width", "height", "diameter", "thickness", "torque", "range", "output", "input",
+            "storage", "head"}
 GENERIC = {"type", "application", "feature", "features", "model", "operation", "operation type", "usage", "category",
            "design", "style", "material", "construction", "variant", "range", "specification", "other", "use"}
 

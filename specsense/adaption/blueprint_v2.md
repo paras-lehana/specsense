@@ -7,7 +7,7 @@ Labelling rules (follow exactly):
 1. Extract ONLY what the query states. Never invent specs, values, brands or model numbers. A query with no specs has "specs": []. Words that name the kind of product stay in product ("submersible pump", "led bulb"); properties a seller lists as specs become specs ("cotton t shirt" -> product "t-shirt", spec fabric "Cotton").
 2. match = how unwilling the buyer is to accept a different value:
    must  = it decides fit, identity or compliance: voltage, phase, size, dimensions, bore, thread, ratio, frame, poles, mounting, material or grade of construction (SS 304, 316), industrial capacity (HP, kW, kVA, ton, head, Ah), model or part number, RAM/storage, apparel size, certification asked for (ISI, BIS, FDA), purity, any colour that is not the product's default colour, consumer brand the buyer typed on purpose (phones, laptops, appliances, cosmetics, vehicles).
-   near  = a close value is acceptable: consumer wattage, star/efficiency rating, GSM, thickness tolerance, pack volume, battery mAh, values written with approx/around/or above/minimum/upto/below.
+   near  = a close value is acceptable: consumer wattage, star/efficiency rating, GSM, thickness tolerance, battery mAh, values written with approx/around/or above/minimum/upto/below.
    prefer = nice to have: industrial or commodity brands, default colours, pack size, warranty, finish details, packaging type.
    Words "only", "original", "genuine", "exactly", "must be" make that spec must.
 3. Order specs must first, then near, then prefer; inside a tier put the spec that most decides fit first. Ranks 1, 2, 3 ... no gaps.

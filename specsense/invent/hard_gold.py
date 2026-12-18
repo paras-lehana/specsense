@@ -36,6 +36,9 @@ PACK = {"hard-056": "20 Litre", "hard-057": "4 Litre", "hard-058": "1 kg", "hard
         "hard-093": "45 kg", "hard-095": "10 g", "hard-098": "50 kg", "hard-100": "25 kg", "hard-101": "10 kg",
         "hard-102": "15 Litre", "hard-105": "1 kg", "hard-106": "1 Litre", "hard-114": "2 kg", "hard-115": "5 Litre",
         "hard-116": "100 g", "hard-124": "1 Litre", "hard-168": "1 Litre", "hard-186": "10 kg", "hard-187": "15 Litre"}
+FIXES["hard-170"] = [("drop", "volume")]
+FIXES["hard-171"] = [("drop", "capacity")]
+PACK.update({"hard-170": "500 ml", "hard-171": "100 ml"})
 for _id, _v in PACK.items():
     FIXES.setdefault(_id, []).extend([
         ("field", "qty", None),

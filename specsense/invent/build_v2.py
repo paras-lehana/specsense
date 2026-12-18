@@ -55,6 +55,10 @@ def _first(r: dict, *names):
     return ""
 
 
+PSEUDO_KEYS = {"authenticity", "genuineness", "originality", "condition of purchase", "price", "price range", "budget"}
+CUE_VALUES = {"original", "genuine", "only", "authentic", "100 original", "original only", "sasta", "cheap", "best"}
+
+
 def clean_query(q: str) -> str:
     q = str(q).strip()
     q = re.sub(r"^(prompt|query|search query|buyer query)\s*[:=-]\s*", "", q, flags=re.I)
@@ -74,6 +78,9 @@ def clean_label(obj: dict | None, query: str, stats: collections.Counter, tag: s
     fixed = repair(obj)
     keep = []
     for s in fixed["specs"]:
+        if s["key"] in PSEUDO_KEYS or norm_text(s["value"]) in CUE_VALUES or "price" in s["key"] or "budget" in s["key"]:
+            stats[f"{tag}_spec_pseudo"] += 1  # cue words make a spec must; they are not specs themselves
+            continue
         if grounded2(s["value"], query):
             keep.append(s)
         else:
@@ -239,6 +246,18 @@ def cmd_assemble(a):
     for r in inv:  # rows from adapt-rows carry the label as a JSON string in "completion"
         r.setdefault("label", json.loads(r["completion"]) if r.get("completion") else None)
     inv = [r for r in inv if r["label"]]
+    if a.vote_category:  # one category per product: the labeller names the same product's category several ways
+        votes = collections.defaultdict(collections.Counter)
+        for r in inv:
+            votes[norm_text(r["label"]["product"])][r["label"].get("category", "")] += 1
+        changed = 0
+        for r in inv:
+            c = votes[norm_text(r["label"]["product"])]
+            best, n_best = c.most_common(1)[0]
+            if n_best >= 2 and r["label"].get("category") != best:
+                r["label"] = dict(r["label"], category=best)
+                changed += 1
+        print(f"category vote: {changed} rows changed to their product's majority category")
     # held-out products: every row of ~10% of products (normalised product name) goes to the unseen test
     prods = sorted({norm_text(r["label"]["product"]) for r in inv})
     rng.shuffle(prods)
@@ -344,6 +363,7 @@ def main():
     p.add_argument("--synthetic-keep", type=int, default=1500)
     p.add_argument("--exclude", nargs="*", help="test files whose queries must not be trained on")
     p.add_argument("--extra", nargs="*", help="extra training rows (prompt/completion jsonl), e.g. spec-master titles")
+    p.add_argument("--vote-category", action="store_true", help="majority category per product (train and broad test)")
     p.set_defaults(f=cmd_assemble)
     a = ap.parse_args()
     a.f(a)

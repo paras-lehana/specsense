@@ -17,7 +17,7 @@ import time
 import uuid
 
 from specsense.adaption.run import client, dump, log
-from specsense.invent.spec import DOMAINS, INDUSTRIES, SUBDOMAINS, batch_prompt
+from specsense.invent.spec import DOMAINS, INDUSTRIES, SUBDOMAINS, UNIVERSE, batch_prompt, universe_prompt
 
 ALL = list(INDUSTRIES)
 MIX = {"head": .10, "specs": .24, "implicit": .07, "part_model": .08, "enquiry": .13, "title": .10, "hinglish": .13,
@@ -51,8 +51,15 @@ BATCHES = {
 }
 
 
+# v3 (19 Dec): one batch per consumer / long-tail industry, built around the specs that get confused there
+for _i, _k in enumerate(UNIVERSE):
+    BATCHES[f"u{_i + 1:02d}"] = dict(industries=[_k], styles={}, rows=220, universe=True)
+
+
 def prompt_of(name: str) -> str:
     b = BATCHES[name]
+    if b.get("universe"):
+        return universe_prompt(b["industries"][0], b["rows"])
     return batch_prompt(b["industries"], b["styles"], b["rows"], b.get("extra", ""))
 
 

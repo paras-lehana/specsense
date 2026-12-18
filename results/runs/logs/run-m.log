@@ -1,0 +1,20 @@
+[gpu0] runM: 128 lora_B, 128 non-zero
+[gpu0] runM loaded in 18s
+[gpu1] runM: 128 lora_B, 128 non-zero
+[gpu1] runM loaded in 10s
+[gpu0] runM broad: 234 rows in 210s
+[gpu1] runM broad: 234 rows in 211s
+[gpu0] runM hard: 96 rows in 68s
+[gpu0] runM hindi: 60 rows in 46s
+[gpu1] runM hard: 96 rows in 70s
+[gpu1] runM hindi: 59 rows in 45s
+[gpu0] runM real: 100 rows in 88s
+[gpu1] runM real: 100 rows in 87s
+[gpu0] runM synthetic: 200 rows in 147s
+[gpu1] runM synthetic: 200 rows in 149s
+workers exited [0, 0] 695s
+{"model": "runM", "test": "broad", "n": 468, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.8, "product_acc": 77.8, "product_lenient": 95.1, "category_leaf": 75.6, "value_p": 88.8, "value_r": 87.8, "value_f1": 88.3, "key_exact": 83.0, "key_synonym": 92.9, "tier_acc": 91.9, "top1_acc": 77.4, "pair_order": 91.8, "must_f1": 85.1, "ungrounded": 0.8, "syn_precision": 64.6, "syn_recall": 66.0, "key_consistency": 89.7, "names_per_key": 2.29}
+{"model": "runM", "test": "hard", "n": 192, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.5, "product_acc": 78.1, "product_lenient": 95.8, "category_leaf": 63.5, "value_p": 85.4, "value_r": 90.8, "value_f1": 88.0, "key_exact": 76.6, "key_synonym": 90.8, "tier_acc": 93.6, "top1_acc": 73.1, "pair_order": 92.6, "must_f1": 84.4, "ungrounded": 2.5, "syn_precision": 46.8, "syn_recall": 64.1, "key_consistency": 84.4, "names_per_key": 2.41}
+{"model": "runM", "test": "hindi", "n": 119, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 73.1, "product_lenient": 95.8, "category_leaf": 71.4, "value_p": 75.6, "value_r": 78.6, "value_f1": 77.1, "key_exact": 80.8, "key_synonym": 93.4, "tier_acc": 90.9, "top1_acc": 68.4, "pair_order": 90.3, "must_f1": 74.2, "ungrounded": 39.7, "syn_precision": 59.5, "syn_recall": 62.7, "key_consistency": 94.3, "names_per_key": 1.29}
+{"model": "runM", "test": "real", "n": 200, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 75.5, "product_lenient": 98.5, "category_leaf": 68.5, "value_p": 88.9, "value_r": 85.4, "value_f1": 87.1, "key_exact": 90.1, "key_synonym": 93.5, "tier_acc": 97.9, "top1_acc": 83.2, "pair_order": 99.4, "must_f1": 84.3, "ungrounded": 0.5, "syn_precision": 65.1, "syn_recall": 74.3, "key_consistency": 95.1, "names_per_key": 1.89}
+{"model": "runM", "test": "synthetic", "n": 400, "parse": 100.0, "strict_json": 100.0, "schema_valid": 98.8, "product_acc": 97.2, "product_lenient": 99.8, "category_leaf": 97.2, "value_p": 95.0, "value_r": 94.8, "value_f1": 94.9, "key_exact": 97.9, "key_synonym": 98.6, "tier_acc": 95.1, "top1_acc": 87.3, "pair_order": 94.7, "must_f1": 92.3, "ungrounded": 5.9, "syn_precision": 78.3, "syn_recall": 97.5, "key_consistency": 97.9, "names_per_key": 1.21}

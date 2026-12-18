@@ -1,0 +1,13 @@
+[gpu0] runP: 128 lora_B, 128 non-zero
+[gpu0] runP loaded in 68s
+[gpu0] runP broad: 468 rows in 546s
+[gpu0] runP hard: 192 rows in 175s
+[gpu0] runP hindi: 119 rows in 111s
+[gpu0] runP real: 200 rows in 212s
+[gpu0] runP synthetic: 400 rows in 384s
+workers exited [0] 1604s
+{"model": "runP", "test": "broad", "n": 468, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.4, "product_acc": 79.1, "product_lenient": 95.9, "category_leaf": 75.9, "value_p": 87.7, "value_r": 87.6, "value_f1": 87.6, "key_exact": 83.6, "key_synonym": 93.1, "tier_acc": 92.7, "top1_acc": 77.4, "pair_order": 92.9, "must_f1": 84.6, "ungrounded": 0.8, "syn_precision": null, "syn_recall": 3.7, "key_consistency": 89.0, "names_per_key": 2.27}
+{"model": "runP", "test": "hard", "n": 192, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.5, "product_acc": 81.2, "product_lenient": 98.4, "category_leaf": 65.1, "value_p": 87.3, "value_r": 92.4, "value_f1": 89.8, "key_exact": 78.1, "key_synonym": 92.0, "tier_acc": 93.5, "top1_acc": 72.6, "pair_order": 94.3, "must_f1": 86.2, "ungrounded": 2.2, "syn_precision": null, "syn_recall": 9.5, "key_consistency": 84.6, "names_per_key": 2.71}
+{"model": "runP", "test": "hindi", "n": 119, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 72.3, "product_lenient": 96.6, "category_leaf": 71.4, "value_p": 78.8, "value_r": 79.8, "value_f1": 79.3, "key_exact": 82.1, "key_synonym": 95.5, "tier_acc": 92.0, "top1_acc": 69.2, "pair_order": 89.7, "must_f1": 77.1, "ungrounded": 38.8, "syn_precision": null, "syn_recall": 5.1, "key_consistency": 95.4, "names_per_key": 1.36}
+{"model": "runP", "test": "real", "n": 200, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 73.0, "product_lenient": 98.0, "category_leaf": 68.0, "value_p": 89.6, "value_r": 86.0, "value_f1": 87.8, "key_exact": 89.4, "key_synonym": 93.8, "tier_acc": 98.2, "top1_acc": 84.9, "pair_order": 97.8, "must_f1": 85.9, "ungrounded": 0.7, "syn_precision": null, "syn_recall": 1.8, "key_consistency": 94.6, "names_per_key": 1.75}
+{"model": "runP", "test": "synthetic", "n": 400, "parse": 100.0, "strict_json": 100.0, "schema_valid": 98.8, "product_acc": 98.2, "product_lenient": 99.8, "category_leaf": 98.2, "value_p": 97.0, "value_r": 96.7, "value_f1": 96.8, "key_exact": 98.6, "key_synonym": 99.1, "tier_acc": 97.7, "top1_acc": 90.4, "pair_order": 96.0, "must_f1": 95.0, "ungrounded": 6.2, "syn_precision": null, "syn_recall": 2.7, "key_consistency": 98.6, "names_per_key": 1.17}

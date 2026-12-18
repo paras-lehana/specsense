@@ -134,3 +134,91 @@ SUBDOMAINS = ["product_advice.electronics_tech", "product_advice.home_appliances
               "science.materials_science", "agriculture.agribusiness", "agriculture.crop_farming",
               "technology.hardware", "technology.consumer_electronics", "transportation.automotive",
               "fashion_beauty.fashion_industry", "fashion_beauty.skincare", "medical.healthcare_navigation"]
+
+
+# ---------------------------------------------------------------- v3 (19 Dec): the whole universe of products
+# v2's invented data was mostly B2B/industrial. v3 adds one Invent batch per consumer + long-tail industry, each built
+# around the specs that get confused in that industry (the owner's example: RAM vs storage on phones).
+UNIVERSE = {
+    "phones & tablets": ("smartphone, 5g phone, refurbished phone, feature phone, tablet, phone case, tempered glass, "
+                         "power bank, fast charger, wireless earbuds, smartwatch, fitness band, phone gimbal",
+                         "RAM vs internal storage written as 8/128, 8+128, 12 256, 6gb 128gb; mAh vs W on power banks; "
+                         "charger watts vs port type; case or glass compatible with a phone model; watch size in mm"),
+    "computers & accessories": ("laptop, gaming laptop, desktop pc, monitor, graphics card, ram module, nvme ssd, "
+                                "external hard disk, mechanical keyboard, gaming mouse, wifi router, ink cartridge, ups",
+                                "laptop RAM vs SSD (16 512), processor generation (i5 12th gen), screen inch vs "
+                                "refresh rate (27 144hz), GPU model vs VRAM (rtx 4060 8gb), DDR type and speed, cartridge "
+                                "model for a printer model, router speed class (ax3000)"),
+    "tv, audio & cameras": ("smart tv, soundbar, bluetooth speaker, headphones, mirrorless camera, camera lens, "
+                            "memory card, projector, action camera, cctv camera, dvr, microphone, home theatre",
+                            "tv inch vs resolution (55 4k), soundbar watts vs channels (5.1), lens focal length vs "
+                            "aperture (50mm f1.8), card capacity vs speed class (128gb v30), cctv MP vs channels"),
+    "large appliances": ("split ac, window ac, refrigerator, washing machine, microwave oven, water purifier, geyser, "
+                         "kitchen chimney, air cooler, dishwasher, inverter battery, home inverter, air purifier",
+                         "AC ton vs star rating vs inverter; fridge litres vs door type; washer kg vs front/top load; "
+                         "oven litres vs convection; purifier RO+UV vs litres; battery Ah vs inverter VA"),
+    "fashion & footwear": ("t-shirt, jeans, formal shirt, saree, kurti, lehenga, running shoes, sneakers, sandals, "
+                           "bra, wrist watch, handbag, sunglasses, school uniform",
+                           "size systems (uk 9, us 10, eu 43; s m l xl; 32 waist 30 length; 34b; chest 40); fabric vs "
+                           "fit vs sleeve; colour that is a deal-breaker; saree length in m; lens width vs polarised"),
+    "home, kitchen & furniture": ("mattress, bedsheet, sofa set, pressure cooker, non stick pan, mixer grinder, "
+                                  "dinner set, curtains, office chair, led bulb, ceiling fan, water bottle, storage box",
+                                  "mattress size vs thickness (6x6 8 inch); bedsheet size vs thread count; cooker litres "
+                                  "vs induction base; mixer watts vs jars; bulb watts vs equivalent watts (9w 60w "
+                                  "equivalent) vs base b22/e27; fan sweep mm vs watts; set of N pieces"),
+    "beauty, health & baby": ("shampoo, face serum, sunscreen, perfume, lipstick, hair dryer, diapers, baby formula, "
+                              "whey protein, bp monitor, glucometer strips, multivitamin, sanitary pads",
+                              "ml vs pack of N; serum % of an ingredient; SPF vs PA; EDP vs EDT; diaper size vs count; "
+                              "formula stage vs grams; protein kg vs flavour vs scoops; strips count vs meter model"),
+    "grocery & food": ("basmati rice, cooking oil, wheat atta, tea, coffee beans, cashew nuts, almonds, spices, honey, "
+                       "ghee, biscuits, dry fruits gift box, frozen food",
+                       "pack size vs unit size (12 x 500 ml, 5 kg x 2, pack of 4); grade codes (w240 cashew, 1121 "
+                       "sella); organic or cold pressed as must; brand vs variety; per kg vs per piece"),
+    "auto & mobility": ("car tyre, bike tyre, car battery, engine oil, helmet, car seat cover, electric scooter, "
+                        "electric cycle, dash cam, brake pads, car charger, alloy wheels, wiper blades",
+                        "tyre size codes (185/65 r15, 90/90-17) with tubeless; battery Ah vs model; oil grade (5w-30) "
+                        "vs litres; parts for a vehicle model and year; scooter range km vs motor W vs battery Ah"),
+    "tools, hardware & diy": ("drill machine, cordless drill, angle grinder, screws, wall paint, wall putty, floor "
+                              "tiles, plywood, cpvc pipe, modular switch, electrical wire, door lock, water tank",
+                              "drill chuck mm vs watts; cordless V vs Ah; paint litres vs finish vs colour code; tile "
+                              "size 2x2 ft vs 600x600 mm; plywood mm vs grade (bwp, mr); wire sq mm vs metres; tank litres vs layers"),
+    "sports, toys, books, pets & office": ("cricket bat, football, yoga mat, treadmill, bicycle, kids toy, board game, "
+                                           "book, dog food, cat litter, printer paper, ball pen, school bag",
+                                           "bat willow vs size number; ball size 5; mat thickness mm; treadmill HP vs "
+                                           "max user kg; cycle wheel inch vs gears; toy age range; book title vs author "
+                                           "vs edition vs language; pet food kg vs life stage; paper gsm vs sheets"),
+    "industrial long tail": ("ball bearing, v belt, hydraulic hose, welding electrode, plc, geared motor, conveyor belt, "
+                             "safety shoes, lab beaker, corrugated box, gas cylinder regulator, stainless steel sheet, "
+                             "solar panel",
+                             "bearing numbers (6205 2rs) vs bore mm; belt section + length (b 52); hose size vs pressure "
+                             "bar; electrode mm vs class (e6013); box ply vs inch size; sheet thickness vs grade vs finish; "
+                             "panel watts vs mono/poly vs volts"),
+}
+
+
+def universe_prompt(industry: str, n_hint: int) -> str:
+    """One v3 Invent batch: one industry, its products and the specs that get confused there."""
+    products, confusions = UNIVERSE[industry]
+    nprod = len(products.split(", "))
+    each = max(4, round(n_hint / nprod))
+    return f"""Generate realistic PRODUCT SEARCH QUERIES typed by shoppers on a large online marketplace that sells everything (India first, also global shoppers): consumers, shops and small businesses searching for one product.
+
+PROMPT = exactly one raw search query as typed into the search box: 1-18 words, no greeting, no instruction, no quotes, no explanation. Mostly lowercase.
+COMPLETION = one short sentence saying what the buyer wants (it is not used).
+
+INDUSTRY: {industry}
+PRODUCTS (about {each} rows each, plus a few rare long-tail products of the same industry; never more than {each + 3} rows for one product; every row must differ in product, specs, numbers, brand or wording):
+{products}
+
+THE POINT OF THIS BATCH: queries where specs are easy to confuse in this industry. At least half of the rows must contain one of these:
+{confusions}
+
+Also use, across the batch:
+- real brands and real model names sold in India and worldwide; some rows with no brand
+- 0 specs ~10%, 1 spec ~20%, 2-3 specs ~45%, 4+ specs ~25%
+- units written many ways (gb, g.b, gig; inch, in, ", inches; ltr, l, litre); numbers with and without units; typos in ~10%
+- cue words that change strictness (only, original, exactly, approx, minimum, upto, under rs 20000) in ~15%
+- a colour, finish or material that is a deal-breaker in ~15%; negation (without, non, no, not refurbished) in ~5%
+- Hinglish in ~12% (chahiye, wala, ke liye, kitne ka, sasta, achha) and Devanagari script in ~4%
+- prices only in rupees; order quantity in ~8%; a city in ~5%
+Never copy wording between rows; vary word order (spec first, brand first, product last)."""

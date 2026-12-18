@@ -1,0 +1,17 @@
+[gpu0] runG: 128 lora_B, 128 non-zero
+[gpu0] runG loaded in 18s
+[gpu1] runG: 128 lora_B, 128 non-zero
+[gpu1] runG loaded in 10s
+[gpu0] runG broad: 234 rows in 202s
+[gpu0] runG hard: 96 rows in 63s
+[gpu1] runG broad: 234 rows in 218s
+[gpu1] runG hard: 96 rows in 73s
+[gpu0] runG real: 100 rows in 93s
+[gpu1] runG real: 100 rows in 92s
+[gpu0] runG synthetic: 200 rows in 144s
+[gpu1] runG synthetic: 200 rows in 160s
+workers exited [0, 0] 670s
+{"model": "runG", "test": "broad", "n": 468, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.6, "product_acc": 77.1, "product_lenient": 95.1, "category_leaf": 68.6, "value_p": 88.8, "value_r": 85.9, "value_f1": 87.3, "key_exact": 80.7, "key_synonym": 91.6, "tier_acc": 91.7, "top1_acc": 74.9, "pair_order": 91.3, "must_f1": 84.0, "ungrounded": 0.9, "key_consistency": 90.5, "names_per_key": 2.03}
+{"model": "runG", "test": "hard", "n": 192, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 76.6, "product_lenient": 95.8, "category_leaf": 62.5, "value_p": 85.3, "value_r": 89.8, "value_f1": 87.5, "key_exact": 75.7, "key_synonym": 89.8, "tier_acc": 93.3, "top1_acc": 74.2, "pair_order": 97.0, "must_f1": 83.7, "ungrounded": 2.2, "key_consistency": 83.5, "names_per_key": 2.55}
+{"model": "runG", "test": "real", "n": 200, "parse": 100.0, "strict_json": 100.0, "schema_valid": 98.5, "product_acc": 73.0, "product_lenient": 97.5, "category_leaf": 68.0, "value_p": 87.4, "value_r": 83.4, "value_f1": 85.4, "key_exact": 89.9, "key_synonym": 93.1, "tier_acc": 96.8, "top1_acc": 81.0, "pair_order": 95.9, "must_f1": 82.4, "ungrounded": 0.9, "key_consistency": 95.0, "names_per_key": 1.89}
+{"model": "runG", "test": "synthetic", "n": 400, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.2, "product_acc": 91.8, "product_lenient": 99.0, "category_leaf": 93.2, "value_p": 86.8, "value_r": 85.6, "value_f1": 86.2, "key_exact": 94.4, "key_synonym": 96.8, "tier_acc": 89.1, "top1_acc": 71.4, "pair_order": 90.0, "must_f1": 79.6, "ungrounded": 3.9, "key_consistency": 94.6, "names_per_key": 1.39}

@@ -93,12 +93,16 @@ RUNS = {
     "R": dict(phase="v3", date="2026-12-18", base="Qwen3.5-4B", fmt="compact", rows=11429, epochs=8, lr="1e-4",
               run_id="9232e3a9-ccb1-4f02-b3fc-ff1bbe6872d0", win=None, parent="N",
               change="N's data with the critic's label-error patterns fixed by rule (339 rows)",
-              question="Do the labeller's systematic errors cost accuracy?", lesson="(running)",
+              question="Do the labeller's systematic errors cost accuracy?",
+              lesson="No measurable change (-0.4, CI -1.1 to +0.2): closer to the checked gold, -1.9 on the real test "
+                     "whose silver labels keep the removed patterns",
               kernel="specsense-v3-eval-r"),
     "S": dict(phase="v3", date="2026-12-18", base="Qwen3.5-4B", fmt="compact", rows=11429, epochs=8, lr="2e-4",
               run_id="e488bc40-7499-40ec-9944-a80c1b78b537", win=None, parent="R",
               change="R's data and epochs at twice the learning rate (2e-4)",
-              question="Learning-rate study: is 1e-4 still right at 8 epochs?", lesson="(running)",
+              question="Learning-rate study: is 1e-4 still right at 8 epochs?",
+              lesson="Tie with R (+0.1, CI -0.6 to +0.7): 2e-4 fits the rule-made synthetic rows harder (+1.5) and "
+                     "over-fits by the end (eval loss 0.041 to 0.052); keep 1e-4",
               kernel="specsense-v3-eval-s"),
 }
 ORDER = list(RUNS)

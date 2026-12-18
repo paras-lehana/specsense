@@ -1,6 +1,6 @@
-# Training runs: 17 fine-tuning runs, one page each
+# Training runs: 19 fine-tuning runs, one page each
 
-SpecSense was built as a sequence of controlled experiments. Each run below is one complete LoRA fine-tune (Adaption AutoScientist) of a Qwen3.5 model, changing one thing from its parent run: the data, the output format, the number of epochs or the model size. 13 runs are on Qwen3.5-4B, 4 on 2B and 9B (size study). Every run was scored with the same code on the same held-out tests on Kaggle (2x T4, greedy decoding). Each run has its own page (data, settings, every metric, the paired comparison with its parent, the evaluation log) and its own adapter on a Hugging Face branch.
+SpecSense was built as a sequence of controlled experiments. Each run below is one complete LoRA fine-tune (Adaption AutoScientist) of a Qwen3.5 model, changing one thing from its parent run: the data, the output format, the number of epochs or the model size. 15 runs are on Qwen3.5-4B, 4 on 2B and 9B (size study). Every run was scored with the same code on the same held-out tests on Kaggle (2x T4, greedy decoding). Each run has its own page (data, settings, every metric, the paired comparison with its parent, the evaluation log) and its own adapter on a Hugging Face branch.
 
 Value F1 in %. **All 1,378** = micro F1 over the five tests (broad, hard, hindi, real, synthetic). **Checked** = the same queries with the agent-checked gold. **Universe** and **Amazon** are the v3 tests (held-out products across 12 industries; real Amazon shopping queries).
 
@@ -23,6 +23,8 @@ Value F1 in %. **All 1,378** = micro F1 over the five tests (broad, hard, hindi,
 | **Q** | v2 | 2B | 11,429 | 8 | N's recipe on Qwen3.5-2B | 86.0 | 83.6 | 86.9 | 70.7 | 86.0 | 93.3 | 86.0 | – | – | 86.0: the 2B is a usable cheap tier, not a replacement | [page](run-q.md) · [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-q) |
 | **O** | v2 | 9B | 11,429 | 6 | J's recipe on Qwen3.5-9B | 89.6 | 87.9 | 89.8 | 79.2 | 86.2 | 96.5 | 89.6 | – | – | +0.5 (CI spans 0) at 2.5x the GPU time | [page](run-o.md) · [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-o) |
 | **P** | v2 | 9B | 11,429 | 8 | N's recipe on Qwen3.5-9B | 89.8 | 87.6 | 89.8 | 79.3 | 87.8 | 96.8 | 89.7 | – | – | 89.8 = N exactly; lower eval loss bought wording, not correct specs | [page](run-p.md) · [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-p) |
+| **R** | v3 | 4B | 11,429 | 8 | N's data with the critic's label-error patterns fixed by rule (339 rows) | 89.4 | 88.3 | 88.7 | 76.1 | 85.9 | 96.6 | 89.5 | – | – | No measurable change (-0.4, CI -1.1 to +0.2): closer to the checked gold, -1.9 on the real test whose silver labels keep the removed patterns | [page](run-r.md) · [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-r) |
+| **S** | v3 | 4B | 11,429 | 8 | R's data and epochs at twice the learning rate (2e-4) | 89.5 | 87.6 | 89.1 | 75.6 | 85.3 | 98.0 | 89.5 | – | – | Tie with R (+0.1, CI -0.6 to +0.7): 2e-4 fits the rule-made synthetic rows harder (+1.5) and over-fits by the end (eval loss 0.041 to 0.052); keep 1e-4 | [page](run-s.md) · [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-s) |
 | base | – | 4B | – | – | Qwen3.5-4B, no fine-tuning | 50.4 | 54.1 | 58.9 | 46.6 | 41.9 | 47.3 | 50.4 | – | – | knows products, ignores the schema | – |
 
 Runs A and B predate the v2 tests; they were scored on the v1 tests only (synthetic and real). D and E use the full output format and predate the Hindi test.

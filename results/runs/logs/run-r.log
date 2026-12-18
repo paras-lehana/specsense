@@ -1,0 +1,23 @@
+[gpu0] runR: 128 lora_B, 128 non-zero
+[gpu0] runR loaded in 16s
+[gpu1] runR: 128 lora_B, 128 non-zero
+[gpu1] runR loaded in 10s
+[gpu0] runR broad: 234 rows in 208s
+[gpu1] runR broad: 234 rows in 199s
+[gpu0] runR broad_checked: 233 rows in 203s
+[gpu1] runR broad_checked: 233 rows in 203s
+[gpu0] runR hard: 96 rows in 66s
+[gpu1] runR hard: 96 rows in 69s
+[gpu0] runR hindi: 60 rows in 47s
+[gpu1] runR hindi: 59 rows in 44s
+[gpu0] runR real: 100 rows in 87s
+[gpu1] runR real: 100 rows in 85s
+[gpu0] runR synthetic: 200 rows in 147s
+[gpu1] runR synthetic: 200 rows in 144s
+workers exited [0, 0] 868s
+{"model": "runR", "test": "broad", "n": 468, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.6, "product_acc": 79.1, "product_lenient": 95.7, "category_leaf": 76.7, "value_p": 89.9, "value_r": 86.8, "value_f1": 88.3, "key_exact": 82.4, "key_synonym": 92.7, "tier_acc": 93.2, "top1_acc": 75.4, "pair_order": 93.0, "must_f1": 85.6, "ungrounded": 0.8, "syn_precision": 65.8, "syn_recall": 66.7, "key_consistency": 89.8, "names_per_key": 2.29}
+{"model": "runR", "test": "broad_checked", "n": 466, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.6, "product_acc": 78.8, "product_lenient": 95.7, "category_leaf": 77.0, "value_p": 89.9, "value_r": 87.2, "value_f1": 88.5, "key_exact": 82.3, "key_synonym": 92.7, "tier_acc": 92.8, "top1_acc": 75.6, "pair_order": 92.3, "must_f1": 85.5, "ungrounded": 0.8, "syn_precision": 65.9, "syn_recall": 66.8, "key_consistency": 89.9, "names_per_key": 2.28}
+{"model": "runR", "test": "hard", "n": 192, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.5, "product_acc": 81.8, "product_lenient": 96.9, "category_leaf": 64.6, "value_p": 87.1, "value_r": 90.3, "value_f1": 88.7, "key_exact": 75.6, "key_synonym": 89.5, "tier_acc": 93.9, "top1_acc": 75.3, "pair_order": 92.8, "must_f1": 85.3, "ungrounded": 2.5, "syn_precision": 47.3, "syn_recall": 63.9, "key_consistency": 82.4, "names_per_key": 2.68}
+{"model": "runR", "test": "hindi", "n": 119, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 72.3, "product_lenient": 96.6, "category_leaf": 70.6, "value_p": 76.9, "value_r": 75.4, "value_f1": 76.1, "key_exact": 76.3, "key_synonym": 90.0, "tier_acc": 90.5, "top1_acc": 65.0, "pair_order": 90.9, "must_f1": 75.2, "ungrounded": 38.1, "syn_precision": 59.8, "syn_recall": 60.1, "key_consistency": 91.2, "names_per_key": 1.54}
+{"model": "runR", "test": "real", "n": 200, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.5, "product_acc": 73.5, "product_lenient": 97.5, "category_leaf": 67.5, "value_p": 90.4, "value_r": 81.8, "value_f1": 85.9, "key_exact": 90.8, "key_synonym": 94.6, "tier_acc": 97.3, "top1_acc": 81.0, "pair_order": 99.4, "must_f1": 83.3, "ungrounded": 0.7, "syn_precision": 64.5, "syn_recall": 74.3, "key_consistency": 95.5, "names_per_key": 1.79}
+{"model": "runR", "test": "synthetic", "n": 400, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.2, "product_acc": 98.5, "product_lenient": 100.0, "category_leaf": 98.5, "value_p": 97.0, "value_r": 96.2, "value_f1": 96.6, "key_exact": 98.0, "key_synonym": 98.6, "tier_acc": 97.0, "top1_acc": 90.9, "pair_order": 95.7, "must_f1": 94.6, "ungrounded": 6.4, "syn_precision": 78.7, "syn_recall": 98.1, "key_consistency": 98.0, "names_per_key": 1.2}

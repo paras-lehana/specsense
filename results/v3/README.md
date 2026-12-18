@@ -26,3 +26,5 @@ Value F1 (%) of every training run on every test, from `python -m specsense.eval
 | run O (9B) | J's recipe (H data, 6 epochs) on Qwen3.5-9B (size study) | 89.6 | 89.6 | 96.5 | 86.2 | 89.8 | 87.9 | 79.2 | 88.0 | 89.9 | 78.1 |
 | run P (9B) | N's recipe (H data, 8 epochs) on Qwen3.5-9B (size study) | 89.8 | 89.7 | 96.8 | 87.8 | 89.8 | 87.6 | 79.3 | 87.7 | 89.7 | 78.2 |
 | run Q (2B) | N's recipe (H data, 8 epochs) on Qwen3.5-2B (size study) | 86.0 | 86.0 | 93.3 | 86.0 | 86.9 | 83.6 | 70.7 | 83.5 | 87.3 | 70.4 |
+| SpecSense v3 (run R) | N's data with critic-found label errors fixed by rule, 8 epochs | 89.4 | 89.5 | 96.6 | 85.9 | 88.7 | 88.3 | 76.1 | 88.7 | 88.8 | 75.4 |
+| run S | R at learning rate 2e-4 (learning-rate study) | 89.5 | 89.5 | 98.0 | 85.3 | 89.1 | 87.6 | 75.6 | 87.8 | 89.2 | 74.5 |

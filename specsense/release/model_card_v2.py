@@ -119,7 +119,8 @@ def showcase(d: Path) -> str:
              "```json", pretty(raw), "```", "",
              "After `expand()` with `registry.json` (rank from the order, other names from the registry):", "",
              "```json", pretty(full), "```", "",
-             "More queries from the same notebook, next to SpecSense v1 (rank. key = value, tier):", "",
+             "More queries from the same notebook, next to SpecSense v1 (rank. key = value, tier). Unedited, misses "
+             "included:", "",
              "| Query | SpecSense v2 | SpecSense v1 |", "|---|---|---|"]
     for r in sorted(rows, key=lambda r: r["id"]):
         if r is first:

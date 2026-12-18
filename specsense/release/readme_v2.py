@@ -8,7 +8,7 @@ import json
 import re
 
 from specsense.eval.collect_v2 import RELEASED_KEY
-from specsense.release.model_card_v2 import ROOT, STORY, headline, label, micro, showcase
+from specsense.release.model_card_v2 import ROOT, STORY, headline, label, micro, showcase, size_table
 
 BLOCK = """<!-- V2:START -->
 ## SpecSense v2 (December 2026)
@@ -52,6 +52,15 @@ rows):
 7. **Test each script separately.** Hinglish scores near English; Devanagari does not (77 vs 88). The misses are
    transliterations read as a different word, and full-Devanagari training rewrites did not fix them.
 
+8. **Past 4B, size did not help; data did.** The same data and recipe on Qwen3.5 2B, 4B and 9B gave 86.0, 89.8
+   and 89.8 value F1 over all tests. The 9B costs 2.5× the GPU time for no gain (CI −1.0…+0.9) although its eval
+   loss is lower; the 2B with v2 data beats v1 on the 4B by 7.5 points and loses most on Devanagari (−6.4).
+
+**Model size.** The same data and recipe on three Qwen3.5 sizes (value F1; GPU-seconds per query on one T4, fp16,
+batched greedy decoding; the 9B is split over two T4s and counted as two):
+
+{size}
+
 {showcase}
 <!-- V2:END -->"""
 
@@ -65,7 +74,8 @@ def main():
             a = micro(k)
             rows.append(f"| {label(k)} | {c} | {broad[k]:.1f} | {'–' if a is None else f'{a:.1f}'} | {w} |")
     sc = showcase(ROOT / "runs/v2/eval/showcase_rx").replace("The released model's own", "SpecSense v2's own")
-    block = BLOCK.format(headline=headline(scores), story="\n".join(rows), showcase="### What v2 returns\n\n" + sc)
+    block = BLOCK.format(headline=headline(scores), story="\n".join(rows), showcase="### What v2 returns\n\n" + sc,
+                         size=size_table(scores))
     p = ROOT / "README.md"
     s = p.read_text(encoding="utf-8")
     if "<!-- V2:START -->" in s:

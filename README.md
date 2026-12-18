@@ -61,8 +61,7 @@ rows):
 | SpecSense v2 (run N) | H data, 8 epochs | 88.1 | 89.8 | +0.7 more overall; eval loss turns up: the limit |
 | run I | H + 2k marketplace spec-master titles | 87.3 | 87.2 | titles help their own industry only |
 | run K | F + full-Devanagari rewrites | 87.6 | 87.4 | no Hindi gain: script was not the bottleneck |
-| run M | I data, 6 epochs | 88.3 | 89.0 |  |
-| run L (2B) | J's recipe on Qwen3.5-2B | 83.6 | 85.3 | size study |
+| run M | I data, 6 epochs | 88.3 | 89.0 | titles add nothing once trained enough (= J) |
 
 **What generalises beyond this task**
 
@@ -83,6 +82,22 @@ rows):
    the real (motor) test and lowered the others.
 7. **Test each script separately.** Hinglish scores near English; Devanagari does not (77 vs 88). The misses are
    transliterations read as a different word, and full-Devanagari training rewrites did not fix them.
+
+8. **Past 4B, size did not help; data did.** The same data and recipe on Qwen3.5 2B, 4B and 9B gave 86.0, 89.8
+   and 89.8 value F1 over all tests. The 9B costs 2.5× the GPU time for no gain (CI −1.0…+0.9) although its eval
+   loss is lower; the 2B with v2 data beats v1 on the 4B by 7.5 points and loses most on Devanagari (−6.4).
+
+**Model size.** The same data and recipe on three Qwen3.5 sizes (value F1; GPU-seconds per query on one T4, fp16,
+batched greedy decoding; the 9B is split over two T4s and counted as two):
+
+| Base | Epochs | Run | Broad | Hard | Hindi | Real | Synthetic | All 5 tests | GPU-s / query |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-2B | 6 | run L (2B) | 83.6 | 86.9 | 69.0 | 84.0 | 92.3 | 85.3 | 0.46 |
+| Qwen3.5-2B | 8 | run Q (2B) | 83.6 | 86.9 | 70.7 | 86.0 | 93.3 | 86.0 | 0.44 |
+| Qwen3.5-4B | 6 | run J | 88.2 | 87.6 | 77.6 | 86.5 | 95.4 | 89.1 | 0.81 |
+| Qwen3.5-4B | 8 | **SpecSense v2 (run N)** | 88.1 | 89.3 | 77.2 | 87.8 | 97.0 | 89.8 | 0.84 |
+| Qwen3.5-9B | 6 | run O (9B) | 87.9 | 89.8 | 79.2 | 86.2 | 96.5 | 89.6 | 2.11 |
+| Qwen3.5-9B | 8 | run P (9B) | 87.6 | 89.8 | 79.3 | 87.8 | 96.8 | 89.8 | 2.07 |
 
 ### What v2 returns
 

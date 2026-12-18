@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--base", default="Qwen/Qwen3.5-4B", help="base model of every adapter in this kernel")
     ap.add_argument("--max-new", default="640")
     ap.add_argument("--private", action="store_true")
+    ap.add_argument("--split", action="store_true", help="one model copy across both GPUs (automatic for 9B+ bases)")
     a = ap.parse_args()
     models = []
     for m in a.models.split(","):  # name=adapter or name=adapter:compact (format v2 prompt + registry expansion)
@@ -40,7 +41,8 @@ def main():
         fmt, _, reg = fmt.partition(":")  # runF=runF:compact:registry_F.json picks that run's synonym registry
         models.append({"name": k, "adapter": adapter, **({"format": fmt} if fmt else {}), **({"registry": reg} if reg else {})})
     cfg = {"base": a.base, "models": models, "tests": [t for t in a.tests.split(",") if t],
-           "test_globs": ["/kaggle/input/**/test_*.jsonl"], "limit": a.limit, "max_new": a.max_new}
+           "test_globs": ["/kaggle/input/**/test_*.jsonl"], "limit": a.limit, "max_new": a.max_new,
+           "split": a.split or any(s in a.base for s in ("9B", "27B", "31B"))}
     out = ROOT / "kaggle" / a.slug
     out.mkdir(parents=True, exist_ok=True)
     runner = (ROOT / "specsense/eval/kaggle_runner2.py").read_text(encoding="utf-8").replace("__CONFIG__", json.dumps(cfg))

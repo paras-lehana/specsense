@@ -1,7 +1,8 @@
 # SpecSense evaluation runner v2 (Kaggle, 2x T4). Built into one kernel by specsense/eval/build_kaggle_kernel2.py,
 # which prepends schema.py and score.py and fills CONFIG.
 # - data parallel: one full model copy per GPU (each T4 holds the 4B model in fp16), rows split between them;
-#   about 2x faster than one model split across both GPUs
+#   about 2x faster than one model split across both GPUs. CONFIG split=true (9B+ bases, which do not fit one
+#   T4 in fp16) runs one worker with the model spread over both GPUs instead
 # - several models per job: base and any number of LoRA adapters (HF repo ids or folders in an attached dataset)
 # - test sets come from an attached Kaggle dataset (tests/*.jsonl) so work-in-progress sets stay private
 # - a model with "format": "compact" gets the format-v2 prompt (built from the query); its predictions are expanded
@@ -63,13 +64,14 @@ def worker(gpu: int, nworkers: int):
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
+    dmap = "auto" if CONFIG.get("split") else {"": 0}
     for m in CONFIG["models"]:
         t_load = time.time()
         try:  # hub kernels verify signatures in a shared cache; two workers at once collide (seen 2026-12-18)
-            model = AutoModelForImageTextToText.from_pretrained(base, torch_dtype=torch.float16, device_map={"": 0},
+            model = AutoModelForImageTextToText.from_pretrained(base, torch_dtype=torch.float16, device_map=dmap,
                                                                 use_kernels=False)
         except TypeError:
-            model = AutoModelForImageTextToText.from_pretrained(base, torch_dtype=torch.float16, device_map={"": 0})
+            model = AutoModelForImageTextToText.from_pretrained(base, torch_dtype=torch.float16, device_map=dmap)
         if m["adapter"]:
             from peft import PeftModel
             model = PeftModel.from_pretrained(model, resolve_adapter(m["adapter"]))
@@ -110,7 +112,8 @@ def main():
     import torch
     for root, dirs, files in list(os.walk("/kaggle/input"))[:40]:
         print("INPUT", root, files[:8], flush=True)
-    n = max(1, torch.cuda.device_count())
+    ngpu = max(1, torch.cuda.device_count())
+    n = 1 if CONFIG.get("split") else ngpu
     t0 = time.time()
     from huggingface_hub import snapshot_download  # warm the cache once, before the workers start
     snapshot_download(CONFIG["base"])
@@ -122,7 +125,8 @@ def main():
         f.write(base64.b64decode(SELF_B64).decode("utf-8"))
     procs = []
     for g in range(n):
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g), SPECSENSE_WORKER=str(g), SPECSENSE_NWORKERS=str(n))
+        vis = ",".join(map(str, range(ngpu))) if CONFIG.get("split") else str(g)
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES=vis, SPECSENSE_WORKER=str(g), SPECSENSE_NWORKERS=str(n))
         procs.append(subprocess.Popen([sys.executable, wpath], env=env))
     codes = [p.wait() for p in procs]
     print("workers exited", codes, f"{time.time() - t0:.0f}s", flush=True)

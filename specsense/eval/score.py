@@ -83,7 +83,7 @@ def score(gold: dict, pred: dict) -> dict:
         c["valid"] += not validate(po)
         gp, pp = norm_text(go["product"]), norm_text(po.get("product", ""))
         c["prod"] += gp == pp
-        c["prod_len"] += bool(pp) and (gp.split()[-1][:5] in pp or pp in gp)
+        c["prod_len"] += bool(pp) and bool(gp.split()) and (gp.split()[-1][:5] in pp or pp in gp)
         c["cat"] += leaf(go["category"]) == leaf(po.get("category", ""))
         pspecs = [s for s in po.get("specs") or [] if isinstance(s, dict)]
         c["vp"] += len(pspecs)

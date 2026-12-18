@@ -31,9 +31,12 @@ def cmd_registry(a):
     """Synonym lists at three levels: product (most specific), top category, global.
 
     A global synonym must be used in at least --min-cats top categories (or in every category the key appears in),
-    so a generic key does not inherit one industry's names (capacity -> tonnage, weight -> gsm, type -> grade)."""
+    so a generic key does not inherit one industry's names (capacity -> tonnage, weight -> gsm, type -> grade).
+    A category synonym must likewise be used for at least --cat-prods products of that category (or every product
+    the key appears in there), so one product does not speak for its category (electronics: type -> smart tv)."""
     glob, per_cat, per_prod = defaultdict(Counter), defaultdict(lambda: defaultdict(Counter)), defaultdict(lambda: defaultdict(Counter))
     uses, key_cats, name_cats = Counter(), defaultdict(set), defaultdict(lambda: defaultdict(set))
+    key_prods, name_prods = defaultdict(lambda: defaultdict(set)), defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     for path in a.files:
         for line in open(path, encoding="utf-8"):
             lab = label_of(json.loads(line)) if line.strip() else None
@@ -44,6 +47,7 @@ def cmd_registry(a):
                 k = norm_key(s.get("key", ""))
                 uses[k] += 1
                 key_cats[k].add(tc)
+                key_prods[tc][k].add(pr)
                 for n in s.get("also_called", []) or []:
                     n = norm_key(n)
                     if n and n != k:
@@ -51,6 +55,7 @@ def cmd_registry(a):
                         per_cat[tc][k][n] += 1
                         per_prod[pr][k][n] += 1
                         name_cats[k][n].add(tc)
+                        name_prods[tc][k][n].add(pr)
     reg = {"global": {}, "by_category": {}, "by_product": {}}
     for k, c in glob.items():
         if uses[k] < a.min_uses:
@@ -59,7 +64,8 @@ def cmd_registry(a):
         reg["global"][k] = [n for n, _ in c.most_common() if len(name_cats[k][n]) >= need][:a.top]
     for tc, keys in per_cat.items():
         for k, c in keys.items():
-            names = [n for n, cnt in c.most_common(a.top) if cnt >= 2]
+            need = min(a.cat_prods, len(key_prods[tc][k]))
+            names = [n for n, cnt in c.most_common() if cnt >= 2 and len(name_prods[tc][k][n]) >= need][:a.top]
             if names and names != reg["global"].get(k, [])[:len(names)]:
                 reg["by_category"].setdefault(tc, {})[k] = names
     for pr, keys in per_prod.items():
@@ -113,6 +119,7 @@ def main():
     p.add_argument("--top", type=int, default=3); p.add_argument("--min-uses", type=int, default=2)
     p.add_argument("--min-cats", type=int, default=3, help="top categories a global synonym must appear in")
     p.add_argument("--min-prod", type=int, default=2, help="uses of a synonym for one product to list it there")
+    p.add_argument("--cat-prods", type=int, default=2, help="products a category synonym must be used for")
     p.set_defaults(f=cmd_registry)
     p = sp.add_parser("to-compact"); p.add_argument("inp"); p.add_argument("out"); p.set_defaults(f=cmd_to_compact)
     p = sp.add_parser("expand"); p.add_argument("inp"); p.add_argument("out"); p.add_argument("--registry", required=True)

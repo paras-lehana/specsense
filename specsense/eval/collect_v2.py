@@ -24,8 +24,8 @@ E, X = "runs/v2/eval", "runs/v2/eval_rx"
 BASE_DIRS = {"synthetic": f"{E}/baseline", "real": f"{E}/baseline", "hard": f"{E}/baseline",
              "broad": f"{E}/broad_baseline", "hindi": f"{E}/hindi_base"}
 # The released v2 model. Switch these two lines to release a different run; every v2 report reads them.
-RELEASED = "SpecSense v2 (run F)"
-RELEASED_KEY = "F"
+RELEASED = "SpecSense v2 (run N)"
+RELEASED_KEY = "N"
 RUNS = {  # key: (name, prediction file pattern, note)
     "base": ("Qwen3.5-4B base (zero-shot)", "{base}/pred_base_{t}.jsonl", "the model every run starts from"),
     "C": ("SpecSense v1 (run C)", "{base}/pred_runC_{t}.jsonl", "v1 release: 2k real motor queries + 3.9k synthetic"),
@@ -37,7 +37,9 @@ RUNS = {  # key: (name, prediction file pattern, note)
     "I": ("run I", f"{X}/I/pred_runI_{{t}}.jsonl", "H + 2k spec-master titles"),
     "J": ("run J", f"{X}/J/pred_runJ_{{t}}.jsonl", "H data, 6 epochs instead of 4"),
     "K": ("run K", f"{X}/K/pred_runK_{{t}}.jsonl", "F + full-Devanagari rewrites"),
-    "L": ("run L (2B)", f"{X}/L/pred_runL_{{t}}.jsonl", "K data on Qwen3.5-2B (size study)"),
+    "M": ("run M", f"{X}/M/pred_runM_{{t}}.jsonl", "I data (with titles), 6 epochs"),
+    "N": ("run N", f"{X}/N/pred_runN_{{t}}.jsonl", "H data, 8 epochs"),
+    "L": ("run L (2B)", f"{X}/L/pred_runL_{{t}}.jsonl", "J's recipe (H data, 6 epochs) on Qwen3.5-2B (size study)"),
 }
 SHOW = ["n", "schema_valid", "category_leaf", "value_f1", "key_synonym", "tier_acc", "top1_acc", "must_f1",
         "ungrounded", "names_per_key", "syn_precision", "syn_recall"]

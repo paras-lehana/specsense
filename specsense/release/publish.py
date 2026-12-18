@@ -1,7 +1,7 @@
 """Publish a prepared adapter folder to Hugging Face and Kaggle Models.
 
 usage: python -m specsense.release.publish models/runB --hf suleh/specsense-qwen3.5-4b --card release/hf_model/README.md
-         [--kaggle-instance qwen3-5-4b-lora] [--kaggle-notes "..."]
+         [--kaggle-instance qwen3-5-4b-lora] [--kaggle-notes "..."] [--extra runs/kaggle_work/registry_N.json=registry.json]
 Needs HF_TOKEN and KAGGLE_API_TOKEN/KAGGLE_USERNAME in the environment (.env).
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ def main():
     ap.add_argument("--kaggle-instance", default="")
     ap.add_argument("--kaggle-notes", default="SpecSense LoRA adapter")
     ap.add_argument("--message", default="Upload SpecSense adapter")
+    ap.add_argument("--extra", nargs="*", default=[], help="more files for the repo root (e.g. registry.json)")
     a = ap.parse_args()
     from huggingface_hub import HfApi
     src = Path(a.adapter_dir)
@@ -36,6 +37,9 @@ def main():
         shutil.rmtree(stage)
     shutil.copytree(src, stage)
     shutil.copy2(ROOT / a.card, stage / "README.md")
+    for x in a.extra:  # src[=name]
+        src, _, name = x.partition("=")
+        shutil.copy2(ROOT / src, stage / (name or Path(src).name))
     api = HfApi()
     api.create_repo(a.hf, repo_type="model", exist_ok=True)
     c = api.upload_folder(repo_id=a.hf, folder_path=str(stage), commit_message=a.message)

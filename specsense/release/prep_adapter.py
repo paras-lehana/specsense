@@ -38,7 +38,7 @@ KEEP = {"adapter_config.json", "adapter_model.safetensors", "tokenizer.json", "t
         "training_args.json", "README.md"}
 
 
-def main(tgz: str, out: str):
+def main(tgz: str, out: str, base_id: str = BASE_ID):
     out_p = Path(out)
     raw = out_p.parent / (out_p.name + "_raw")
     raw.mkdir(parents=True, exist_ok=True)
@@ -55,7 +55,7 @@ def main(tgz: str, out: str):
     cfg = json.loads((out_p / "adapter_config.json").read_text())
     print("adapter_config:", {k: cfg.get(k) for k in ("base_model_name_or_path", "r", "lora_alpha", "target_modules",
                                                       "task_type", "peft_version")})
-    cfg["base_model_name_or_path"] = BASE_ID
+    cfg["base_model_name_or_path"] = base_id
     st = out_p / "adapter_model.safetensors"
     header, data = read_header(st)
     keys = [k for k in header if k != "__metadata__"]
@@ -77,4 +77,4 @@ def main(tgz: str, out: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])  # TGZ OUT [BASE_ID], e.g. Qwen/Qwen3.5-2B

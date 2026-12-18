@@ -155,3 +155,46 @@ def repair(obj: dict) -> dict:
         if obj.get(opt):
             out[opt] = str(obj[opt])
     return out
+
+
+# ---- format v2 ("compact"): the model names each spec once; also_called comes from a data-built registry ----
+INSTRUCTION_V2 = (
+    "You are SpecSense. Read the buyer's product search query and return only JSON with: "
+    "product, category, and specs in order of what the buyer will not compromise on "
+    "(match: must > near > prefer). Each spec is {key, value, match}: key is the one canonical name "
+    "sellers use for that attribute, value is normalised. Add qty or city only if the query states them."
+)
+
+
+def build_prompt_v2(query: str) -> str:
+    return f"{INSTRUCTION_V2}\nQuery: {query}"
+
+
+def top_cat(label: dict) -> str:
+    return str(label.get("category", "")).split(">")[0].strip().lower()
+
+
+def compact_label(lab: dict) -> dict:
+    """Format v1 label -> format v2 (drop rank and also_called; order carries the rank)."""
+    out = {"product": lab["product"], "category": lab.get("category", ""),
+           "specs": [{"key": s["key"], "value": s["value"], "match": s["match"]} for s in lab.get("specs", [])]}
+    for k in ("qty", "city"):
+        if lab.get(k):
+            out[k] = lab[k]
+    return out
+
+
+def expand_label(lab: dict, registry: dict) -> dict:
+    """Format v2 prediction -> format v1: rank from order, also_called from the registry (per product, then per top
+    category, then global)."""
+    tc = top_cat(lab)
+    pr = " ".join(str(lab.get("product", "")).lower().split()).rstrip("s")
+    by_prod = registry.get("by_product", {}).get(pr, {})
+    specs = []
+    for i, s in enumerate([s for s in lab.get("specs") or [] if isinstance(s, dict)], 1):
+        k = norm_key(s.get("key", ""))
+        names = (by_prod.get(k) or registry.get("by_category", {}).get(tc, {}).get(k)
+                 or registry.get("global", {}).get(k, []))
+        specs.append({"rank": i, "key": s.get("key", ""), "value": s.get("value", ""), "match": s.get("match", ""),
+                      "also_called": list(names)})
+    return dict(lab, specs=specs)

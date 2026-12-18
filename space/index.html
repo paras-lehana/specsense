@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpecSense explorer: what the buyer will not compromise on</title>
-<meta name="description" content="Browse held-out buyer queries and compare Qwen3.5-4B base with SpecSense: specs ranked must, near, prefer.">
+<meta name="description" content="Browse 1,378 held-out buyer queries and compare Qwen3.5-4B base, SpecSense v1 and SpecSense v2: specs ranked must, near, prefer.">
 <style>
   :root { --ink:#191919; --ink2:#5c5c5c; --line:#e3e6ea; --bg:#f7f8fa; --card:#fff; --blue:#257de0;
           --must:#b42324; --mustbg:#fdeeee; --near:#8a5a00; --nearbg:#fff4dc; --prefer:#1b64be; --preferbg:#eaf2fc; }
@@ -26,7 +26,10 @@
   .q { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
   .q h2 { margin:0 0 10px; font-size:18px; font-family:ui-monospace,Consolas,monospace; font-weight:600; word-break:break-word; }
   .q h2 small { font-family:system-ui,sans-serif; font-weight:400; color:var(--ink2); font-size:13px; margin-left:8px; }
-  .cols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .cols { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .scores { font-size:14px; color:var(--ink2); margin:-4px 0 14px; }
+  .scores b { color:var(--ink); }
+  @media (max-width:1100px) { .cols { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
   .col h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); }
   .col.ours { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) inset; }
@@ -44,7 +47,7 @@
   .video { margin:18px 0 8px; } .video video { width:100%; aspect-ratio:16/9; border-radius:10px; background:#0f1720; display:block; }
   .video p { font-size:13px; color:var(--ink2); margin:6px 0 0; }
   footer { max-width:1100px; margin:0 auto; padding:0 16px 30px; color:var(--ink2); font-size:13px; }
-  @media (max-width:820px) { .cols { grid-template-columns:1fr; } h1 { font-size:23px; } }
+  @media (max-width:640px) { .cols { grid-template-columns:1fr; } h1 { font-size:23px; } }
 </style>
 </head>
 <body>
@@ -52,7 +55,8 @@
   <h1>SpecSense explorer</h1>
   <p>Held-out buyer queries from the evaluation run. Each spec is ranked by what the buyer will not compromise on:
      <span class="chip must">must</span> filter on it, <span class="chip near">near</span> a step up or down is fine,
-     <span class="chip prefer">prefer</span> nice to have. Outputs are the real greedy outputs scored in the evaluation; nothing here is re-run or edited.</p>
+     <span class="chip prefer">prefer</span> nice to have. Five tests, 1,378 queries: SpecSense v2 (trained on invented data across 35 industries) next to v1 and the base model.
+     Outputs are the real greedy outputs scored in the evaluation; nothing here is re-run or edited.</p>
   <nav aria-label="Project links">
     <a href="https://huggingface.co/suleh/specsense-qwen3.5-4b">Model (HF)</a>
     <a href="https://www.kaggle.com/models/paraslehana/specsense">Model (Kaggle)</a>
@@ -70,18 +74,20 @@
   </section>
   <div class="controls">
     <label for="test">Test set</label>
-    <select id="test"><option value="real">Real buyer queries (silver)</option><option value="synthetic">Synthetic (gold)</option></select>
+    <select id="test"><option value="broad">Broad: 35 industries, unseen products (silver)</option><option value="hard">Hard queries (hand-checked)</option><option value="hindi">Hindi: Devanagari + Hinglish (hand-checked)</option><option value="real">Real buyer queries (silver)</option><option value="synthetic">Synthetic (gold)</option></select>
     <input id="find" type="search" placeholder="Filter queries, e.g. motor, laal, 8gb" aria-label="Filter queries">
     <span class="count" id="count" aria-live="polite"></span>
   </div>
+  <p class="scores" id="scores"></p>
   <div id="list"></div>
 </main>
-<footer>SpecSense: LoRA on Qwen3.5-4B, data built with Adaption Adaptive Data, trained with Adaption AutoScientist.
+<footer>SpecSense: LoRA on Qwen3.5-4B, data invented and labelled with Adaption Adaptive Data, trained with Adaption AutoScientist.
   Built for the Adaptive Intelligence Challenge (HackCulture x Adaption Labs), December 2026.</footer>
 <script src="examples.js"></script>
 <script>
 (function () {
-  const D = window.SPECSENSE_EXAMPLES || {real: [], synthetic: []};
+  const D = window.SPECSENSE_EXAMPLES || {}, S = window.SPECSENSE_SCORES || {};
+  const REF = {synthetic: "Reference (gold)", real: "Reference (silver)", broad: "Reference (silver)", hard: "Reference (checked)", hindi: "Reference (checked)"};
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
   function parse(t) {
     if (!t) return null;
@@ -111,14 +117,16 @@
     return h + "</div>";
   }
   const list = document.getElementById("list"), sel = document.getElementById("test"),
-        find = document.getElementById("find"), count = document.getElementById("count");
+        find = document.getElementById("find"), count = document.getElementById("count"), scores = document.getElementById("scores");
   function draw() {
     const q = find.value.trim().toLowerCase();
     const rows = (D[sel.value] || []).filter(r => !q || r.query.toLowerCase().includes(q));
     count.textContent = `${rows.length} queries`;
+    const f = S[sel.value] || {}, n = v => v == null ? "–" : v.toFixed(1);
+    scores.innerHTML = `Value F1 on this test: base ${n(f.base)} · v1 ${n(f.v1)} · <b>v2 ${n(f.v2)}</b>`;
     list.innerHTML = rows.slice(0, 120).map(r => `<section class="q"><h2>${esc(r.query)}<small>${esc(r.source || "")}</small></h2>
-      <div class="cols">${render(r.gold, sel.value === "real" ? "Reference (silver)" : "Reference (gold)", "")}
-      ${render(r.base, "Qwen3.5-4B base", "")}${render(r.specsense, "SpecSense 4B", "ours")}</div></section>`).join("");
+      <div class="cols">${render(r.gold, REF[sel.value] || "Reference", "")}
+      ${render(r.base, "Qwen3.5-4B base", "")}${render(r.v1, "SpecSense v1", "")}${render(r.v2, "SpecSense v2", "ours")}</div></section>`).join("");
   }
   sel.addEventListener("change", draw); find.addEventListener("input", draw); draw();
 })();

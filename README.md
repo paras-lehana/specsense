@@ -1,13 +1,14 @@
 # SpecSense: a 4B model that knows which specs a buyer will not compromise on
 
-SpecSense reads a short, messy buyer query such as `6w red syska led bulb`, `3 phase 5hp motor 1440 rpm` or
-`8gb 128gb samsung phone`, including Hinglish. It returns the product, its category, and every spec in the query
-**ranked by what the buyer will not compromise on**. Each spec gets one canonical name and a list of its other
-names.
+SpecSense reads a short, messy buyer query such as `6w red syska led bulb`, `3 phase 5hp motor 1440 rpm`,
+`8gb 128gb samsung phone` or `5 एचपी सबमर्सिबल पंप सिंगल फेज़`, in English, Hinglish or Hindi. It returns the
+product, its category, and every spec in the query **ranked by what the buyer will not compromise on**. Each spec
+gets one canonical name; a published synonym registry lists the other names sellers use.
 
-It is an open-weight LoRA on **Qwen3.5-4B**. We built the training data with **Adaption Adaptive Data** and
-trained the model with **Adaption AutoScientist** for the *Adaptive Intelligence Challenge* (HackCulture x Adaption
-Labs, December 2026).
+It is an open-weight LoRA on **Qwen3.5-4B**, built for the *Adaptive Intelligence Challenge* (HackCulture x Adaption
+Labs, December 2026). **v2** was trained on 11,429 rows across 35 industries: queries invented with **Adaption Invent
+a Dataset**, labelled with **Adaption Adaptive Data**, trained with **Adaption AutoScientist**. v1 (run C) is kept
+as revision `v1-run-c`.
 
 [![SpecSense in 78 seconds: watch the explainer](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.jpg)](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/specsense-explainer.mp4)
 
@@ -22,7 +23,105 @@ Labs, December 2026).
 | Ablation adapters (Hugging Face) | [learning rate 1e-5](https://huggingface.co/suleh/specsense-qwen3.5-4b-lr1e-5) · [synthetic data only](https://huggingface.co/suleh/specsense-qwen3.5-4b-synthetic-only) |
 | Explorer (browse test outputs) | [suleh/specsense-explorer](https://huggingface.co/spaces/suleh/specsense-explorer) |
 | Dataset dashboard (Adaption Visualize) | [specsense.adaptionlabs.app](https://specsense.adaptionlabs.app) |
-| Results | [`results/`](results/) |
+| Results | v2: [`results/v2/`](results/v2/) · v1: [`results/`](results/) |
+
+<!-- V2:START -->
+## SpecSense v2 (December 2026)
+
+v1 learned mostly from motor queries and 26 synthetic product types. v2 keeps the base model (Qwen3.5-4B) and the
+trainer (AutoScientist) and changes three things: **data invented by skill across 35 industries** with Adaption
+*Invent a Dataset*, a **compact output** whose synonym list comes from a published registry, and **enough epochs**
+for the bigger set. Value F1 (%) on five tests, base → v1 → v2:
+
+| Test | Base Qwen3.5-4B | SpecSense v1 | **SpecSense v2** |
+|---|---|---|---|
+| Broad (468) | 54.1 | 71.4 | **88.1** |
+| Hard (192) | 58.9 | 78.9 | **89.3** |
+| Hindi (119) | 46.6 | 53.9 | **77.2** |
+| Real (199) | 41.9 | 81.7 | **87.8** |
+| Synthetic (400) | 47.3 | 94.3 | **97.0** |
+
+The three new tests measure what the new data claims: `broad` (468 invented queries, 290 on 84 products that never
+appear in training), `hard` (192 hand-written hard queries, every label read) and `hindi` (119 natural queries, 90
+in Devanagari, every label read). Every run on every test, with the prediction files:
+[`results/v2/`](results/v2/).
+
+**How v2 got here.** One change per run, all scored on the same five tests (`All 5 tests` = value F1 over all 1,378
+rows):
+
+| Run | Change | Broad | All 5 tests | What we learned |
+|---|---|---|---|---|
+| Qwen3.5-4B base (zero-shot) | Qwen3.5-4B, no fine-tuning | 54.1 | 50.4 | knows products, ignores the schema |
+| SpecSense v1 (run C) | v1: motor queries + 26 synthetic product types | 71.4 | 78.5 | good in its domain, 71 on broad |
+| run D | + 3.4k invented queries across 35 industries | 85.8 | – | broad data is the big lever (+14) |
+| run G | D data, compact output (no also_called) | 87.3 | 85.9 | smaller output is better, not only cheaper |
+| run F | + all v1 synthetic + Hindi | 87.2 | 87.8 | keep the old test's data or it regresses |
+| run H | + more invented + long-message rewrites | 86.9 | 87.1 | long queries +4, flat elsewhere at 4 epochs |
+| run J | H data, 6 epochs | 88.2 | 89.1 | the bigger set was under-trained (+2.0, CI +1.2…+2.7) |
+| SpecSense v2 (run N) | H data, 8 epochs | 88.1 | 89.8 | +0.7 more overall; eval loss turns up: the limit |
+| run I | H + 2k marketplace spec-master titles | 87.3 | 87.2 | titles help their own industry only |
+| run K | F + full-Devanagari rewrites | 87.6 | 87.4 | no Hindi gain: script was not the bottleneck |
+| run M | I data, 6 epochs | 88.3 | 89.0 |  |
+| run L (2B) | J's recipe on Qwen3.5-2B | 83.6 | 85.3 | size study |
+
+**What generalises beyond this task**
+
+1. **Plan synthetic data by skill, not by product.** Twelve industry clusters plus batches for hard cases, Hindi and
+   long messages; a held-out test for each claim. Broad invented data was the single biggest lever (+14 on broad).
+2. **A generator is a query writer, not a labeller.** Invent ignored the JSON contract, copied its style examples,
+   and ignored length instructions (a "long" batch came back with a median of 8 words). We used it for queries and
+   labelled with Adaptive Data under a Blueprint; long and Hindi rows came from label-preserving rewrites.
+3. **A smaller output format trains better.** The same data in a compact format (one name per spec, rank from order)
+   beat the full format on broad (+1.5), real (+2.5) and synthetic (+3.6) and tied on hard. Synonyms moved to a registry built from the labels: product level first,
+   then category, then global, and a synonym must span several products or categories to rise a level.
+4. **When the data grows and the step count does not, add epochs.** The trainer kept 84 optimiser steps whatever
+   the data size, so each new data source looked like noise at 4 epochs. 6 and 8 epochs on the same data added 2.0
+   and 2.7 points over all tests (paired bootstrap, 95% CI excludes 0); eval loss turned up at 8.
+5. **Keep the old test's data.** Cutting the v1 synthetic rows cost 8 points on the v1 test; putting them back and
+   training longer took v2 past v1 there too.
+6. **A domain catalogue helps its own domain.** 2,000 listing titles from one marketplace's motor spec master raised
+   the real (motor) test and lowered the others.
+7. **Test each script separately.** Hinglish scores near English; Devanagari does not (77 vs 88). The misses are
+   transliterations read as a different word, and full-Devanagari training rewrites did not fix them.
+
+### What v2 returns
+
+SpecSense v2's own greedy output for `6w red syska led bulb` (Kaggle notebook, not edited):
+
+```json
+{"product": "led bulb", "category": "Lighting > LED Bulbs",
+ "specs": [
+  {"key": "colour", "value": "Red", "match": "must"},
+  {"key": "wattage", "value": "6 W", "match": "near"},
+  {"key": "brand", "value": "Syska", "match": "prefer"}]}
+```
+
+After `expand()` with `registry.json` (rank from the order, other names from the registry):
+
+```json
+{"product": "led bulb", "category": "Lighting > LED Bulbs",
+ "specs": [
+  {"rank": 1, "key": "colour", "value": "Red", "match": "must", "also_called": ["light color"]},
+  {"rank": 2, "key": "wattage", "value": "6 W", "match": "near", "also_called": ["power", "watt", "watts"]},
+  {"rank": 3, "key": "brand", "value": "Syska", "match": "prefer", "also_called": ["make", "manufacturer"]}]}
+```
+
+More queries from the same notebook, next to SpecSense v1 (rank. key = value, tier). Unedited, misses included:
+
+| Query | SpecSense v2 | SpecSense v1 |
+|---|---|---|
+| `8gb 128gb samsung phone` | *smartphone*<br>1. ram = 8 GB, **must**<br>2. internal storage = 128 GB, **must**<br>3. brand = Samsung, **must** | *smartphone*<br>1. brand = Samsung, **must**<br>2. ram = 8 GB, **must**<br>3. internal storage = 128 GB, **must** |
+| `3 phase 5hp motor 1440 rpm` | *induction motor*<br>1. power = 5 HP, **must**<br>2. phase = Three Phase, **must**<br>3. speed = 1440 RPM, **must** | *induction motor*<br>1. power = 5 HP, **must**<br>2. phase = Three Phase, **must**<br>3. speed = 1440 RPM, **must** |
+| `laal rang ka 9 watt bulb chahiye` | *led bulb*<br>1. colour = Red, **must**<br>2. wattage = 9 W, **near** | *led bulb*<br>1. colour = Red, **must**<br>2. wattage = 9 W, **near** |
+| `5 एचपी सबमर्सिबल पंप सिंगल फेज़ क्रॉम्पटन` | *submersible pump*<br>1. power = 5 HP, **must**<br>2. phase = Single Phase, **must**<br>3. brand = Croptron, **prefer** | *submersible pump*<br>1. phase = Single Phase, **must**<br>2. power = 5 HP, **must**<br>3. brand = Crompton, **prefer** |
+| `need 500 pcs 9w led bulb in surat` | *led bulb*<br>1. wattage = 9 W, **near**<br>qty: 500 pcs<br>city: Surat | *led bulb*<br>1. wattage = 9 W, **near**<br>qty: 500 pcs<br>city: Surat |
+| `only original bosch battery for drill machine` | *drill battery*<br>1. brand = Bosch, **must** | *drill battery*<br>1. brand = Bosch, **must** |
+| `approx 40m head pump for 3 floor building` | *pump*<br>1. head = 40 m, **near** | *monoblock pump*<br>1. head = 40 m, **near** |
+| `skf 6205 2rs` | *bearing*<br>1. model number = 6205, **must**<br>2. seal type = 2RS, **must**<br>3. brand = SKF, **prefer** | *ball bearing*<br>1. bearing number = 6205, **must**<br>2. seal type = 2RS, **must**<br>3. brand = SKF, **prefer** |
+| `185/65 r15 tubeless` | *tyre*<br>1. size = 185/65 R15, **must**<br>2. type = Tubeless, **must** | *tyre*<br>1. size = 185/65 R15, **must** |
+| `food grade ss 304 water tank 1000 litre` | *water tank*<br>1. material = SS 304, **must**<br>2. grade = Food Grade, **must**<br>3. capacity = 1000 Litre, **must** | *water tank*<br>1. capacity = 1000 L, **must**<br>2. material = SS 304, **must**<br>3. application = Food Grade, **must** |
+| `Pls send price for 10 hp three phase induction motor, 1440 rpm reqd, IE3, foot mounted. Ki…` | *induction motor*<br>1. power = 10 HP, **must**<br>2. phase = Three Phase, **must**<br>3. speed = 1440 RPM, **must**<br>4. mounting type = Foot Mounted, **must**<br>5. efficiency class = IE3, **near** | *induction motor*<br>1. power = 10 HP, **must**<br>2. speed = 1440 RPM, **must**<br>3. mounting type = Foot Mounted, **must**<br>4. efficiency class = IE3, **near** |
+<!-- V2:END -->
 
 ## The problem
 
@@ -39,9 +138,13 @@ Marketplaces get this wrong in two ways:
 
 A large general model can read the query, but it does not know a marketplace's rules for what is a deal-breaker. It
 drifts from a fixed JSON format, and it costs too much to call on every search. Gemma 4 31B, asked zero-shot, wrapped
-its answer in code fences and invented its own nested format (see [Results](#results)).
+its answer in code fences and invented its own nested format (see [v1 results](#v1-results-run-c-17-december-2026)).
 
-## What SpecSense returns
+## Output contract
+
+The examples in this section are from v1 (run C); v2's are in the section above. v2 emits the compact form
+(`product`, `category`, `specs: [{key, value, match}]` in rank order) and `expand()` adds `rank` and `also_called`
+from the registry, giving the fields below.
 
 <!-- SHOWCASE:START -->
 The released model's own greedy output for `6w red syska led bulb` (from the Kaggle evaluation notebook, not edited):
@@ -129,6 +232,10 @@ flowchart LR
 
 ## Data
 
+v2 data (config `v2` of the [dataset](https://huggingface.co/datasets/suleh/specsense-buyer-queries)): 11,429
+training rows (4,307 invented in 15 planned batches, 599 Hindi/Hinglish translations, 599 long-message rewrites, the
+v1 synthetic and real rows) and the `broad`, `hard` and `hindi` tests. v1 data:
+
 | Split | Rows | Source | Labels |
 |---|---|---|---|
 | train | 4,893 | 3,900 synthetic (train + val) + 993 real queries and titles | rules (synthetic); Adaptive Data + validator (real) |
@@ -139,7 +246,7 @@ The real test set is **silver**: an LLM labelled it under our Blueprint, then ou
 scores as agreement with a careful labeller, not as human gold. One test query that also appeared in training was
 removed (200 → 199).
 
-## Results
+## v1 results (run C, 17 December 2026)
 
 Every number below is written by [`readme_results.py`](specsense/eval/readme_results.py) from
 [`results/scores.json`](results/scores.json). That file comes from [`score.py`](specsense/eval/score.py), run over the
@@ -244,11 +351,12 @@ Metrics, all in %:
 ## Quick start
 
 ```bash
-pip install -U "transformers>=4.57" peft accelerate
+pip install -U "transformers>=4.57" peft accelerate huggingface_hub
 ```
 
 ```python
-import json, torch
+import json, re, torch
+from huggingface_hub import hf_hub_download
 from peft import PeftModel
 from transformers import AutoModelForImageTextToText, AutoTokenizer
 
@@ -256,25 +364,41 @@ BASE, ADAPTER = "Qwen/Qwen3.5-4B", "suleh/specsense-qwen3.5-4b"
 tok = AutoTokenizer.from_pretrained(BASE)
 model = AutoModelForImageTextToText.from_pretrained(BASE, torch_dtype=torch.bfloat16, device_map="auto")
 model = PeftModel.from_pretrained(model, ADAPTER).eval()
+REGISTRY = json.load(open(hf_hub_download(ADAPTER, "registry.json"), encoding="utf-8"))
 
-INSTRUCTION = ("You are SpecSense. Read the buyer's product search query and return only JSON with: product, category, "
-               "and specs ranked by what the buyer will not compromise on (match: must > near > prefer). Give each spec "
-               "its canonical name as key, other names in also_called, and a normalised value. Add qty or city only if "
-               "the query states them.")
+INSTRUCTION = ("You are SpecSense. Read the buyer's product search query and return only JSON with: product, category, and specs in order of what the buyer will not compromise on (match: must > near > prefer). Each spec is {key, value, match}: key is the one canonical name sellers use for that attribute, value is normalised. Add qty or city only if the query states them.")
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", " ", str(s or "").lower().replace("colour", "color")).strip()
+
+def expand(o):
+    """Add rank (from the order) and also_called (product, then top category, then global synonyms)."""
+    prod = " ".join(str(o.get("product", "")).lower().split()).rstrip("s")
+    top = str(o.get("category", "")).split(">")[0].strip().lower()
+    for i, s in enumerate(o.get("specs", []), 1):
+        k = norm(s.get("key"))
+        s["rank"] = i
+        s["also_called"] = (REGISTRY["by_product"].get(prod, {}).get(k) or REGISTRY["by_category"].get(top, {}).get(k)
+                            or REGISTRY["global"].get(k, []))
+    return o
 
 def specsense(query: str) -> dict:
     msgs = [{"role": "user", "content": f"{INSTRUCTION}\nQuery: {query}"}]
     text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
     ids = tok(text, return_tensors="pt").to(model.device)
-    out = model.generate(**ids, max_new_tokens=512, do_sample=False)
-    return json.loads(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))
+    out = model.generate(**ids, max_new_tokens=384, do_sample=False)
+    return expand(json.loads(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)))
 
 print(specsense("6w red syska led bulb"))
 ```
 
-Use the prompt exactly as above: the model was trained on it. Decode greedily (temperature 0).
+Use the prompt exactly as above: the model was trained on it. Decode greedily (temperature 0). For v1, load the
+adapter with `revision="v1-run-c"` and use the v1 instruction from that revision's model card (it emits `rank` and
+`also_called` itself).
 
 ## Reproduce
+
+v1:
 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt     # Windows; use .venv/bin on Linux/macOS
@@ -297,6 +421,31 @@ kaggle kernels push -p kaggle/specsense-eval
 python -m specsense.eval.score data/synthetic/test.jsonl <pred.jsonl> --name specsense --out results/scores.jsonl
 ```
 
+v2 (the scripts' docstrings list every option):
+
+```bash
+python -m specsense.invent.run_invent plan                            # the 15 batches and their prompts
+python -m specsense.invent.run_invent estimate c01                    # quote first: 10 credits per 100 rows
+python -m specsense.invent.run_invent launch c01                      # 12 industry clusters + hard, f_hindi, f_long
+python -m specsense.invent.run_invent download <dataset_id> runs/v2/invent/c01.jsonl
+python -m specsense.invent.build_v2 parse runs/v2/invent/*.jsonl --out runs/v2/invent_parsed.jsonl \
+  --csv runs/v2/to_label.csv --exclude data/v2/test_*.jsonl            # dedupe, off-topic filter, labelling CSV
+python -m specsense.adaption.run upload-label runs/v2/to_label.csv     # Adaptive Data + Blueprint v2 labels
+python -m specsense.invent.keys apply labelled.jsonl canon.jsonl --map keymap.json  # keymap: keys collect + keys cluster
+python -m specsense.invent.translate_aug canon.jsonl runs/v2/hindi/aug.jsonl --n 600 --exclude data/v2/test_*.jsonl
+python -m specsense.invent.translate_aug canon.jsonl runs/v2/long/aug.jsonl --mode long --n 600 --avoid runs/v2/hindi/aug.jsonl
+python -m specsense.invent.build_v2 assemble --invented canon.jsonl --extra runs/v2/hindi/aug.jsonl runs/v2/long/aug.jsonl \
+  --synthetic-keep 99999 --vote-category --exclude data/v2/test_*.jsonl --out data/v2_H_v1
+python -m specsense.invent.compact registry data/v2_H_v1/train.jsonl --out registry.json
+python -m specsense.invent.compact to-compact data/v2_H_v1/train.jsonl data/v2_H/train.jsonl
+python -m specsense.adaption.run train <dataset_id> --model Qwen/Qwen3.5-4B --lr 1e-4 --iters 1 --epochs 8
+python -m specsense.eval.build_kaggle_kernel2 --slug specsense-v2-eval --models "v2=<adapter>:compact:registry.json" \
+  --tests hard,broad,real,synthetic,hindi
+python -m specsense.eval.reexpand <kernel output dir> <dir> --registry registry.json
+python -m specsense.eval.collect_v2                                    # results/v2/{scores.json,README.md,predictions}
+python -m specsense.eval.bootstrap N J                                 # paired bootstrap of value F1 between two runs
+```
+
 `ADAPTION_API_KEY` (and `HF_TOKEN`, `KAGGLE_API_TOKEN` for releases) are read from a git-ignored `.env`.
 
 ## Where this comes from
@@ -315,15 +464,15 @@ Those runs also taught us three lessons that shaped SpecSense:
 
 ## Limitations
 
-- The real data leans towards industrial motors and extrusion machinery. The synthetic set covers 26 product types,
-  not a whole catalogue.
-- The real test labels are silver (LLM + validator), not human-checked.
-- `also_called` lists are learned, not looked up. Treat them as candidates to map against your own spec master.
-- English and Hinglish only. Other Indian languages are future work (Adaptive Data's translate step is the planned
-  route). Hinglish colour words are a known weak spot: in the showcase above, `laal` (red) came back as a colour
-  temperature.
-- 1.4% of predicted values on real queries are not in the query (invented). Check values against the query before
-  filtering on them, as our validator does.
+- **Devanagari is the weakest input** (value F1 about 77 against 88–89 on English tests). Most misses are
+  transliterations read as a different word: फ्लोर मिल (flour mill) as "floor mill", एमरी (emery) as "Emerald",
+  क्रॉम्पटन as "Croptron". Hinglish is close to English (v1 read `laal 9w led bulb b22` as warm white; v2 reads red).
+- The `broad` and `real` test labels are silver (Adaptive Data + validator); `hard` and `hindi` were read row by row.
+  About half of the broad "errors" we read were granularity disagreements (`2 ton` vs `2 ton/hr`), not mistakes.
+- True errors we saw: a model number altered by one character, a quantity read as a grade, a dealer phrase read as
+  the brand, a dropped negation. Check values against the query before filtering on them, as our validator does.
+- The registry is built from training labels, and categories follow those labels, not UNSPSC or eCl@ss. Map both to
+  your own spec master.
 - Adaption lists a commercial licence for checkpoints under its Enterprise plan; check Adaption's terms before
   commercial use of the weights.
 
@@ -331,7 +480,7 @@ Those runs also taught us three lessons that shaped SpecSense:
 
 Code: Apache-2.0 ([LICENSE](LICENSE)). The model adapter follows the base model's license (Qwen3.5-4B, Apache-2.0).
 Dataset: CC BY 4.0. Real queries are released with the data owner's permission; no buyer or seller identity is
-included.
+included (one phone number typed into a real query was removed in the v2 upload).
 
 Built for the Adaptive Intelligence Challenge by HackCulture and Adaption Labs, using Adaptive Data and
 AutoScientist.

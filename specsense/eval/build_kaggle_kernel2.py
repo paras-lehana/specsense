@@ -6,7 +6,8 @@ usage:
       --datasets paraslehana/specsense-work [--private] [--limit 0]
   then: PYTHONUTF8=1 kaggle kernels push -p kaggle/<slug>
 
-Append ":compact" to an adapter (runG=runG:compact) for a format-v2 model.
+Append ":compact" to an adapter (runG=runG:compact) for a format-v2 model, and ":<file>" to choose its synonym
+registry (runF=runF:compact:registry_F.json; default registry.json).
 An adapter given as a bare name (runD) is looked up as a folder in the attached datasets
 (/kaggle/input/**/runD/adapter_config.json); anything else is treated as a Hugging Face repo id.
 """
@@ -35,7 +36,8 @@ def main():
     for m in a.models.split(","):  # name=adapter or name=adapter:compact (format v2 prompt + registry expansion)
         k, v = m.split("=", 1)
         adapter, _, fmt = v.partition(":")
-        models.append({"name": k, "adapter": adapter, **({"format": fmt} if fmt else {})})
+        fmt, _, reg = fmt.partition(":")  # runF=runF:compact:registry_F.json picks that run's synonym registry
+        models.append({"name": k, "adapter": adapter, **({"format": fmt} if fmt else {}), **({"registry": reg} if reg else {})})
     cfg = {"base": "Qwen/Qwen3.5-4B", "models": models, "tests": [t for t in a.tests.split(",") if t],
            "test_globs": ["/kaggle/input/**/test_*.jsonl"], "limit": a.limit, "max_new": a.max_new}
     out = ROOT / "kaggle" / a.slug

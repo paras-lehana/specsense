@@ -32,6 +32,13 @@ BATCHES = {
     # hard-phenomena top-up across every industry
     "hard": dict(industries=ALL, styles=HARD_MIX, rows=500,
                  extra="This batch is the HARD set: at least 70% of rows must be hard, using the phenomena above."),
+    # run F top-up (18 Dec): the main batches delivered Hinglish 7% (asked 13%) and Devanagari 0.6% (asked 2%)
+    "f_hindi": dict(industries=ALL, styles={"devanagari": .5, "hinglish": .5}, rows=600,
+                    extra="EVERY row must be Hindi: half in Devanagari script (English units, brands and model numbers "
+                          "may stay in Latin script), half Hinglish in Latin script. Vary the words: chahiye, chahie, "
+                          "wala, ka, ki, ke liye, kitne ka, rate kya hai, bhejo, dikhao, sasta, achha, kam daam mein, "
+                          "original wala; Hindi words for colours, materials and sizes (laal, peela, safed, kala, neela, "
+                          "hara, peetal, tamba, lohe ka, plastic ka, bada, chhota). Cover every listed industry."),
 }
 
 

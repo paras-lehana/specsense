@@ -33,7 +33,7 @@ UNITS = {"w", "watt", "watts", "kw", "hp", "v", "volt", "volts", "a", "amp", "am
          "mah", "l", "ltr", "litre", "liter", "litres", "ml", "ton", "tons", "tonne", "rpm", "gsm", "kva", "bar", "psi",
          "mp", "hz", "ah", "pcs", "pc", "nos", "oz", "micron", "k", "lumens", "lm", "sqmm", "sq", "mtrs", "pieces",
          "piece", "units", "unit", "bags", "bag", "boxes", "box", "packets", "packet", "rolls", "sets", "pairs",
-         "dozen", "quintal", "litres", "meters", "metres", "kilo"}
+         "dozen", "quintal", "litres", "meters", "metres", "kilo", "ul", "µl", "cc", "sqft", "mil", "mils"}
 STOP = {"for", "with", "in", "of", "the", "and", "a", "an", "to", "price", "need", "needed", "required", "require",
         "buy", "wala", "wali", "wale", "chahiye", "chahie", "chaiye", "ka", "ki", "ke", "se", "me", "mein", "hai",
         "best", "good", "cheap", "sasta", "achha", "online", "near", "supplier", "suppliers", "manufacturer",
@@ -49,21 +49,61 @@ SWAPS = {"phase": ["Single Phase", "Three Phase"], "material": ["SS 304", "SS 20
          "fabric": ["Cotton", "Polyester", "Rayon"], "finish": ["Matte", "Glossy"], "type": None}
 
 
+SYN = {"ladies": "women", "lady": "women", "womens": "women", "female": "women", "gents": "men", "mens": "men",
+       "male": "men", "kids": "kids", "children": "kids", "child": "kids", "aluminum": "aluminium", "colour": "color",
+       "हल्का": "light", "हल्की": "light", "नरम": "soft", "पुरुष": "men", "पुरुषों": "men", "महिला": "women",
+       "महिलाओं": "women", "बच्चों": "kids", "किड्स": "kids", "लेडीज": "women", "जेंट्स": "men", "धान": "rice",
+       "चावल": "rice", "गेहूं": "wheat", "थोक": "bulk", "नया": "new", "नई": "new", "पुराना": "used", "बड़ा": "large",
+       "छोटा": "small", "मजबूत": "strong", "वाटरप्रूफ": "waterproof", "ऑटोमैटिक": "automatic"}
+_DV = {"अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o",
+       "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ट": "t", "ठ": "th",
+       "ड": "d", "ढ": "dh", "ण": "n", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n", "प": "p", "फ": "f", "ब": "b",
+       "भ": "bh", "म": "m", "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+       "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ं": "n",
+       "ँ": "n", "ः": "h", "़": "", "्": "", "ृ": "ri", "क़": "k", "ज़": "z", "फ़": "f", "ड़": "d"}
+
+
+def _translit(w: str) -> str:
+    return "".join(_DV.get(ch, "") for ch in w)
+
+
+def _skel(w: str) -> str:
+    """Consonant skeleton for loose matching across spellings and scripts: plain ~ प्लेन, bluetooth ~ ब्लूटूथ."""
+    w = _translit(w) if re.search(r"[\u0900-\u097F]", w) else w
+    w = w.replace("ph", "f").replace("c", "k").replace("q", "k").replace("w", "v").replace("z", "j")
+    w = re.sub(r"([a-z])h", r"\1", w)
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiouy]", "", w))
+
+
 def _atoms(text: str) -> tuple[set, set]:
     t = str(text).lower()
     nums = set(re.findall(r"\d+(?:\.\d+)?", t))
     words = set(re.findall(r"[a-z]+|[\u0900-\u097F]+", t))
     nums |= {NUMW[w] for w in words if w in NUMW}
-    words = {HINDI.get(w, w) for w in words}
+    words = {SYN.get(HINDI.get(w, w), HINDI.get(w, w)) for w in words}
     return nums, words
 
 
-def _word_hit(tw: set, vw: set) -> bool:
+def _similar(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    n = min(len(a), len(b))
+    if n >= 3:
+        k = 0
+        while k < n and a[k] == b[k]:
+            k += 1
+        if k >= 3 and k >= n - 2:  # aluminum ~ aluminium, mixi ~ mixer, 3 letters at least
+            return True
+    sa, sb = _skel(a), _skel(b)
+    return len(sa) >= 3 and len(sb) >= 3 and (sa == sb or (min(len(sa), len(sb)) >= 4 and (sa.startswith(sb) or sb.startswith(sa))))
+
+
+def _word_hit(tw: set, vw: set, units_ok: bool = False) -> bool:
     for a in tw:
-        if len(a) < 2 or a in STOP or a in UNITS:
+        if len(a) < 2 or a in STOP or (a in UNITS and not units_ok):
             continue
         for b in vw:
-            if a == b or (min(len(a), len(b)) >= 3 and (a.startswith(b) or b.startswith(a))):
+            if _similar(a, b):
                 return True
     return False
 
@@ -74,6 +114,7 @@ def align(query: str, obj: dict) -> list[dict]:
     specs = obj.get("specs") or []
     targets = [("spec", i, _atoms(s.get("value", ""))) for i, s in enumerate(specs)]
     keyw = [(i, _atoms(s.get("key", ""))[1]) for i, s in enumerate(specs)]
+    pw = _atoms(obj.get("product", ""))[1]
     prod = ("product", None, _atoms(obj.get("product", "")))
     extra = [(k, None, _atoms(obj.get(k, ""))) for k in ("qty", "city") if obj.get(k)]
     out = []
@@ -84,8 +125,8 @@ def align(query: str, obj: dict) -> list[dict]:
             sc = 0
             if tn & vn:
                 sc = 3 if kind in ("spec", "qty") else 2
-            elif _word_hit(tw, vw):
-                sc = 2 if kind != "spec" else 2.5 if not (tw & _atoms(obj.get("product", ""))[1]) else 1.5
+            elif _word_hit(tw, vw, units_ok=kind == "product"):
+                sc = 2 if kind != "spec" else 2.5 if not _word_hit(tw, pw, True) else 1.5
             if sc > bscore:
                 best, bscore = (kind, i), sc
         if not bscore:  # a key word ("size", "colour") belongs to its spec
@@ -94,11 +135,12 @@ def align(query: str, obj: dict) -> list[dict]:
                     best, bscore = ("spec", i), 1
                     break
         out.append({"t": text, "kind": best[0], "i": best[1]})
-    for j, o in enumerate(out):  # a bare unit ("6 w", "5 hp") goes with the number before it
+    for j, o in enumerate(out):  # a bare unit ("6 w", "5 hp", "1.5 sq mm") goes with the number before it
         w = o["t"].lower().strip(".,")
-        if (o["kind"] == "other" and j and (w in UNITS or HINDI.get(w, "") in UNITS) and out[j - 1]["kind"] != "other"
-                and re.search(r"\d", out[j - 1]["t"])):
-            o["kind"], o["i"] = out[j - 1]["kind"], out[j - 1]["i"]
+        if o["kind"] == "other" and j and (w in UNITS or HINDI.get(w, "") in UNITS) and out[j - 1]["kind"] != "other":
+            prev = out[j - 1]["t"].lower().strip(".,")
+            if re.search(r"\d", prev) or prev in UNITS:
+                o["kind"], o["i"] = out[j - 1]["kind"], out[j - 1]["i"]
     return out
 
 
@@ -349,9 +391,12 @@ def to_html(x: dict, css: bool = True) -> str:
     if len(ps) > 1:
         h.append("<h4>How products would rank for this buyer (invented on the fly)</h4><div class=\"ss-prods\">")
         for r, p in enumerate(ps, 1):
-            ck = " · ".join((f'<span class="ss-ok">&#10003; {_e(c["key"])} {_e(c["has"])}</span>' if c["ok"] else
-                             f'<span class="ss-no">&#10007; {_e(c["key"])} {_e(c["has"])} (wanted {_e(c["want"])}, '
-                             f'&minus;{c["cost"]:g})</span>') for c in p["checks"])
+            miss = [c for c in p["checks"] if not c["ok"]]
+            ck = " · ".join(f'<span class="ss-no">&#10007; {_e(c["key"])} {_e(c["has"])} (wanted {_e(c["want"])}, '
+                            f'&minus;{c["cost"]:g})</span>' for c in miss)
+            ok = len(p["checks"]) - len(miss)
+            ck += (" · " if miss else "") + (f'<span class="ss-ok">&#10003; {"all " if not miss else ""}{ok} '
+                                             f'{"other " if miss else ""}spec{"s" if ok != 1 else ""} match</span>' if ok else "")
             h.append(f'<div class="ss-p{" ss-best" if r == 1 else ""}"><span class="ss-rk">{r}</span>'
                      f'<div><div class="ss-pt">{_e(p["title"])}</div><div class="ss-ck">{ck}</div></div>'
                      f'<div class="ss-sc">{p["score"]:g}<small>match</small></div></div>')

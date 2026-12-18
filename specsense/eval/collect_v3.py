@@ -34,6 +34,7 @@ RUNS = {"A": ("run A", "runs/kaggle_runA/pred_specsense_{t}.jsonl", "v1: synthet
 RUNS.update(v2.RUNS)
 RUNS.update({  # key: (name, prediction file pattern, note)
     "R": ("run R", f"{V3}/R/pred_runR_{{t}}.jsonl", "N's data with critic-found label errors fixed by rule, 8 epochs"),
+    "S": ("run S", f"{V3}/S/pred_runS_{{t}}.jsonl", "R at learning rate 2e-4 (learning-rate study)"),
 })
 
 

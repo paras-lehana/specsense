@@ -4,131 +4,209 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpecSense explorer: what the buyer will not compromise on</title>
-<meta name="description" content="Browse 1,378 held-out buyer queries and compare Qwen3.5-4B base, SpecSense v1 and SpecSense v2: specs ranked must, near, prefer.">
+<meta name="description" content="Every held-out buyer query, explained: which words became which spec, the specs ranked must, near, prefer with the model's own probabilities, and how products would rank. Plus every SpecSense training run.">
+<link rel="stylesheet" href="card.css">
 <style>
   :root { --ink:#191919; --ink2:#5c5c5c; --line:#e3e6ea; --bg:#f7f8fa; --card:#fff; --blue:#257de0;
           --must:#b42324; --mustbg:#fdeeee; --near:#8a5a00; --nearbg:#fff4dc; --prefer:#1b64be; --preferbg:#eaf2fc; }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
   header { background:#0f1720; color:#e6edf3; padding:28px 20px 22px; }
-  header .wrap, main { max-width:1100px; margin:0 auto; }
+  header .wrap, main, footer { max-width:1100px; margin:0 auto; }
   h1 { margin:0 0 6px; font-size:28px; letter-spacing:-.01em; }
-  header p { margin:0; color:#9fb3c8; max-width:760px; }
+  header p { margin:0; color:#a9bccf; max-width:800px; }
   header nav { margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
   header nav a { color:#e6edf3; text-decoration:none; border:1px solid #2c3a4a; border-radius:999px; padding:6px 12px; font-size:14px; }
+  header nav a.cta { background:#257de0; border-color:#257de0; color:#fff; font-weight:600; }
   header nav a:hover, header nav a:focus-visible { border-color:#7fb4f0; outline:none; }
   main { padding:18px 16px 40px; }
-  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  h2.sec { font-size:20px; margin:22px 0 4px; }
+  p.lead { margin:0 0 12px; color:var(--ink2); max-width:820px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .runs { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
+  .run { display:grid; grid-template-columns:330px minmax(0,1fr) 46px; gap:10px; align-items:center; font-size:14px;
+         text-decoration:none; color:inherit; padding:3px 4px; border-radius:6px; }
+  .run:hover, .run:focus-visible { background:#f1f5fb; outline:none; }
+  .run .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .run .nm b { font-weight:700; } .run .nm small, .run .nm i { color:var(--ink2); } .run .nm i { font-style:normal; font-size:13px; }
+  .track { position:relative; height:18px; }
+  .track::before { content:""; position:absolute; left:0; right:0; top:8px; height:2px; background:#e9edf2; border-radius:1px; }
+  .dot { position:absolute; top:3px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--blue);
+         box-shadow:0 0 0 2px #fff; }
+  .run.rel .dot { background:#0f1720; width:14px; height:14px; top:2px; margin-left:-7px; }
+  .baseline { position:absolute; top:-2px; bottom:-2px; width:0; border-left:2px dashed #9aa3ad; }
+  .val { font-variant-numeric:tabular-nums; text-align:right; }
+  .axis { display:grid; grid-template-columns:330px minmax(0,1fr) 46px; gap:10px; font-size:12px; color:var(--ink2); margin-top:4px; }
+  .axis .ticks { position:relative; height:16px; }
+  .axis .ticks span { position:absolute; transform:translateX(-50%); }
+  .runnote { font-size:13px; color:var(--ink2); margin:8px 0 0; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0 10px; }
   .controls label { font-size:14px; color:var(--ink2); }
-  select, input[type=search] { font:inherit; padding:8px 10px; border:1px solid #c9ced6; border-radius:8px; background:#fff; min-height:40px; }
+  select, input[type=search] { font:inherit; padding:8px 10px; border:1px solid #c9ced6; border-radius:8px; background:#fff; min-height:40px; max-width:100%; }
   input[type=search] { flex:1; min-width:200px; }
   .count { font-size:14px; color:var(--ink2); }
-  .q { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
-  .q h2 { margin:0 0 10px; font-size:18px; font-family:ui-monospace,Consolas,monospace; font-weight:600; word-break:break-word; }
-  .q h2 small { font-family:system-ui,sans-serif; font-weight:400; color:var(--ink2); font-size:13px; margin-left:8px; }
-  .cols { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
-  .scores { font-size:14px; color:var(--ink2); margin:-4px 0 14px; }
+  .scores { font-size:14px; color:var(--ink2); margin:0 0 12px; }
   .scores b { color:var(--ink); }
+  article.q { margin-bottom:16px; }
+  article.q > h3 { margin:0 0 6px; font-size:17px; font-family:ui-monospace,Consolas,monospace; font-weight:600; word-break:break-word; }
+  article.q > h3 small { font-family:system-ui,sans-serif; font-weight:400; color:var(--ink2); font-size:13px; margin-left:8px; }
+  details.cmp { margin-top:8px; } details.cmp summary { cursor:pointer; font-size:14px; color:var(--blue); padding:4px 0; }
+  .cols { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:6px; }
   @media (max-width:1100px) { .cols { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  .col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
-  .col h3 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); }
-  .col.ours { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) inset; }
-  .col.ours h3 { color:var(--blue); }
-  .prod { font-size:14px; margin-bottom:6px; }
-  .prod b { font-weight:600; }
-  ol { margin:0; padding-left:20px; }
-  li { margin:3px 0; font-size:14px; }
+  .col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; background:#fff; }
+  .col h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); }
+  .prod { font-size:14px; margin-bottom:6px; } .prod b { font-weight:600; }
+  ol { margin:0; padding-left:20px; } li { margin:3px 0; font-size:14px; }
   .chip { display:inline-block; font-size:12px; font-weight:600; padding:1px 7px; border-radius:999px; margin-right:6px; }
   .must { color:var(--must); background:var(--mustbg); } .near { color:var(--near); background:var(--nearbg); }
   .prefer { color:var(--prefer); background:var(--preferbg); }
-  .k { color:var(--ink2); } .aka { color:var(--ink2); font-size:12px; }
-  .bad { color:#8a2a1c; font-size:13px; }
+  .k { color:var(--ink2); } .aka { color:var(--ink2); font-size:12px; } .bad { color:#8a2a1c; font-size:13px; }
   pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:#f4f5f7; border-radius:6px; padding:6px; margin:0; max-height:220px; overflow:auto; }
-  .video { margin:18px 0 8px; } .video video { width:100%; aspect-ratio:16/9; border-radius:10px; background:#0f1720; display:block; }
+  .more { display:block; margin:10px auto 0; font:inherit; padding:10px 18px; border-radius:999px; border:1px solid #c9ced6; background:#fff; cursor:pointer; }
+  .video video { width:100%; aspect-ratio:16/9; border-radius:10px; background:#0f1720; display:block; }
   .video p { font-size:13px; color:var(--ink2); margin:6px 0 0; }
-  footer { max-width:1100px; margin:0 auto; padding:0 16px 30px; color:var(--ink2); font-size:13px; }
-  @media (max-width:640px) { .cols { grid-template-columns:1fr; } h1 { font-size:23px; } }
+  footer { padding:0 16px 30px; color:var(--ink2); font-size:13px; }
+  @media (max-width:640px) {
+    .cols { grid-template-columns:1fr; } h1 { font-size:23px; }
+    .run, .axis { grid-template-columns:96px minmax(0,1fr) 40px; gap:6px; font-size:13px; } .run .nm i { display:none; }
+  }
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <h1>SpecSense explorer</h1>
-  <p>Held-out buyer queries from the evaluation run. Each spec is ranked by what the buyer will not compromise on:
-     <span class="chip must">must</span> filter on it, <span class="chip near">near</span> a step up or down is fine,
-     <span class="chip prefer">prefer</span> nice to have. Five tests, 1,378 queries: SpecSense v2 (trained on invented data across 35 industries) next to v1 and the base model.
-     Outputs are the real greedy outputs scored in the evaluation; nothing here is re-run or edited.</p>
+  <p>A 4B model that reads a messy buyer search and returns the product and its specs, ranked by what the buyer will not
+     compromise on: <span class="chip must">must</span> filter on it, <span class="chip near">near</span> a step up or
+     down is fine, <span class="chip prefer">prefer</span> nice to have. Every query below is a held-out test query with
+     the model's real greedy answer, explained word by word, with the model's own probabilities and the products it
+     would rank first.</p>
   <nav aria-label="Project links">
+    <a class="cta" href="https://colab.research.google.com/github/paras-lehana/specsense/blob/main/notebooks/try_specsense.ipynb">Try your own query (free GPU notebook)</a>
     <a href="https://huggingface.co/suleh/specsense-qwen3.5-4b">Model (HF)</a>
     <a href="https://www.kaggle.com/models/paraslehana/specsense">Model (Kaggle)</a>
     <a href="https://huggingface.co/datasets/suleh/specsense-buyer-queries">Dataset</a>
     <a href="https://github.com/paras-lehana/specsense">Code &amp; results</a>
-    <a href="https://specsense.adaptionlabs.app">Visualize dashboard</a>
-    <a href="SpecSense-deck.pdf">Pitch deck (PDF)</a>
-    <a href="#video">Explainer video (78 s)</a>
+    <a href="https://github.com/paras-lehana/specsense/blob/main/results/runs/README.md">All training runs</a>
+    <a href="SpecSense-deck.pdf">Deck (PDF)</a>
+    <a href="#video">Video (78 s)</a>
   </nav>
 </div></header>
 <main>
-  <section class="video" id="video" aria-label="Explainer video">
-    <video controls preload="metadata" playsinline poster="specsense-explainer.jpg" src="specsense-explainer.mp4"></video>
-    <p>SpecSense in 78 seconds · <a href="https://drive.google.com/file/d/18sKjZvICVofxJVZMSmDZkza7ZiEJMaUg/view">also on Google Drive</a></p>
-  </section>
+  <h2 class="sec" id="runs-h">The research: <span id="nruns"></span> training runs</h2>
+  <p class="lead">Each dot is one complete fine-tune, changing one thing from an earlier run (data, output format,
+    epochs or model size), scored on the same 1,378 held-out queries. Click a run for its page: data, settings, every
+    metric, the paired comparison with its parent and its adapter. Dark dots are the released versions; the dashed line
+    is the base model without fine-tuning.</p>
+  <div class="panel"><div class="runs" id="runs" role="list"></div><div class="axis" aria-hidden="true"><span></span><div class="ticks" id="ticks"></div><span></span></div>
+    <p class="runnote">Value F1 (%) over all five v2 tests. Runs A and B predate these tests (scored on the v1 tests only);
+      D and E predate the Hindi test. <a href="https://github.com/paras-lehana/specsense/blob/main/results/runs/README.md">Full table with every test</a>.</p></div>
+
+  <h2 class="sec">Every test query, explained</h2>
   <div class="controls">
     <label for="test">Test set</label>
-    <select id="test"><option value="broad">Broad: 35 industries, unseen products (silver)</option><option value="hard">Hard queries (hand-checked)</option><option value="hindi">Hindi: Devanagari + Hinglish (hand-checked)</option><option value="real">Real buyer queries (silver)</option><option value="synthetic">Synthetic (gold)</option></select>
-    <input id="find" type="search" placeholder="Filter queries, e.g. motor, laal, 8gb" aria-label="Filter queries">
+    <select id="test"></select>
+    <input id="find" type="search" placeholder="Filter queries, e.g. 8gb, laal, motor, shoes" aria-label="Filter queries">
     <span class="count" id="count" aria-live="polite"></span>
   </div>
   <p class="scores" id="scores"></p>
   <div id="list"></div>
+  <button class="more" id="more" type="button" hidden>Show more</button>
+
+  <section class="video" id="video" aria-label="Explainer video">
+    <h2 class="sec">SpecSense in 78 seconds</h2>
+    <video controls preload="none" playsinline poster="specsense-explainer.jpg" src="specsense-explainer.mp4"></video>
+    <p><a href="https://drive.google.com/file/d/18sKjZvICVofxJVZMSmDZkza7ZiEJMaUg/view">Also on Google Drive</a></p>
+  </section>
 </main>
-<footer>SpecSense: LoRA on Qwen3.5-4B, data invented and labelled with Adaption Adaptive Data, trained with Adaption AutoScientist.
-  Built for the Adaptive Intelligence Challenge (HackCulture x Adaption Labs), December 2026.</footer>
-<script src="examples.js"></script>
+<footer>SpecSense: LoRA fine-tunes of Qwen3.5, data invented and labelled with Adaption Adaptive Data, trained with
+  Adaption AutoScientist, evaluated on Kaggle. Built for the Adaptive Intelligence Challenge (HackCulture x Adaption Labs), December 2026.</footer>
+<script src="data/index.js"></script>
 <script>
 (function () {
-  const D = window.SPECSENSE_EXAMPLES || {}, S = window.SPECSENSE_SCORES || {};
-  const REF = {synthetic: "Reference (gold)", real: "Reference (silver)", broad: "Reference (silver)", hard: "Reference (checked)", hindi: "Reference (checked)"};
+  const I = window.SS_INDEX || {tests: [], runs: [], models: []};
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  // ---- training runs, one dot each
+  const LO = 40, HI = 100, X = v => `${(100 * (v - LO) / (HI - LO)).toFixed(2)}%`;
+  const runs = I.runs.filter(r => r.lesson !== "(running)");
+  document.getElementById("nruns").textContent = runs.length;
+  const base = I.base_all;
+  document.getElementById("runs").innerHTML = runs.map(r => {
+    const v = r.all, rel = r.release ? ` <small>(${esc(r.release)} release)</small>` : "";
+    const size = r.base !== "4B" ? ` <small>${esc(r.base)}</small>` : "";
+    const tip = `Run ${r.key}: ${r.change}. ${r.lesson}`;
+    return `<a class="run${r.release ? " rel" : ""}" role="listitem" href="${esc(r.page)}" title="${esc(tip)}">
+      <span class="nm"><b>${esc(r.key)}</b>${rel}${size} <i>${esc(r.change)}</i></span>
+      <span class="track">${base ? `<span class="baseline" style="left:${X(base)}"></span>` : ""}${v != null ? `<span class="dot" style="left:${X(v)}"></span>` : ""}</span>
+      <span class="val">${v != null ? v.toFixed(1) : "–"}</span></a>`;
+  }).join("");
+  document.getElementById("ticks").innerHTML = [40, 50, 60, 70, 80, 90, 100].map(t => `<span style="left:${X(t)}">${t}</span>`).join("");
+  // ---- test queries
+  const sel = document.getElementById("test"), find = document.getElementById("find"), list = document.getElementById("list"),
+        count = document.getElementById("count"), scores = document.getElementById("scores"), more = document.getElementById("more");
+  sel.innerHTML = I.tests.map(t => `<option value="${esc(t.test)}">${esc(t.title)} · ${t.n}</option>`).join("");
   function parse(t) {
     if (!t) return null;
+    if (typeof t === "object") return t;
     let s = String(t).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "");
     const a = s.indexOf("{"), b = s.lastIndexOf("}");
     if (a < 0 || b <= a) return null;
     try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
   }
-  function render(raw, title, cls) {
-    const o = typeof raw === "string" ? parse(raw) : raw;
-    let h = `<div class="col ${cls}"><h3>${esc(title)}</h3>`;
-    if (!o || !Array.isArray(o.specs)) {
-      h += `<p class="bad">Not in the SpecSense format</p><pre>${esc(String(raw || "(empty)").slice(0, 600))}</pre></div>`;
-      return h;
-    }
+  function col(raw, title) {
+    const o = parse(raw);
+    let h = `<div class="col"><h4>${esc(title)}</h4>`;
+    if (!o || !Array.isArray(o.specs)) return h + `<p class="bad">Not in the SpecSense format</p><pre>${esc(String(raw || "(empty)").slice(0, 600))}</pre></div>`;
     h += `<div class="prod"><b>${esc(o.product)}</b> <span class="k">· ${esc(o.category)}</span></div>`;
-    if (!o.specs.length) h += `<p class="k">No specs in the query.</p>`;
+    if (!o.specs.length) h += `<p class="k">No specs.</p>`;
     h += "<ol>" + o.specs.map(s => {
+      if (!s || typeof s !== "object") return `<li>${esc(String(s))}</li>`;
       const m = ["must","near","prefer"].includes(s.match) ? s.match : "";
       const aka = Array.isArray(s.also_called) && s.also_called.length ? ` <span class="aka">aka ${esc(s.also_called.slice(0,3).join(", "))}</span>` : "";
-      if (!s || typeof s !== "object") return `<li>${esc(String(s))}</li>`;
-      const key = s.key || s.canonical_name || s.name || "?";
-      return `<li><span class="chip ${m}">${esc(s.match || "no tier")}</span><span class="k">${esc(key)}:</span> ${esc(s.value)}${aka}</li>`;
+      return `<li><span class="chip ${m}">${esc(s.match || "no tier")}</span><span class="k">${esc(s.key || "?")}:</span> ${esc(s.value)}${aka}</li>`;
     }).join("") + "</ol>";
     if (o.qty) h += `<div class="k">qty: ${esc(o.qty)}</div>`;
     if (o.city) h += `<div class="k">city: ${esc(o.city)}</div>`;
     return h + "</div>";
   }
-  const list = document.getElementById("list"), sel = document.getElementById("test"),
-        find = document.getElementById("find"), count = document.getElementById("count"), scores = document.getElementById("scores");
-  function draw() {
-    const q = find.value.trim().toLowerCase();
-    const rows = (D[sel.value] || []).filter(r => !q || r.query.toLowerCase().includes(q));
-    count.textContent = `${rows.length} queries`;
-    const f = S[sel.value] || {}, n = v => v == null ? "–" : v.toFixed(1);
-    scores.innerHTML = `Value F1 on this test: base ${n(f.base)} · v1 ${n(f.v1)} · <b>v2 ${n(f.v2)}</b>`;
-    list.innerHTML = rows.slice(0, 120).map(r => `<section class="q"><h2>${esc(r.query)}<small>${esc(r.source || "")}</small></h2>
-      <div class="cols">${render(r.gold, REF[sel.value] || "Reference", "")}
-      ${render(r.base, "Qwen3.5-4B base", "")}${render(r.v1, "SpecSense v1", "")}${render(r.v2, "SpecSense v2", "ours")}</div></section>`).join("");
+  let shown = 0, rows = [];
+  const PAGE = 20;
+  function item(r) {
+    const others = I.keys.filter(k => k !== I.main).map((k, j) => col(r.o[k], I.models[j]));
+    return `<article class="q"><h3>${esc(r.q)}<small>${esc(r.s)}</small></h3>
+      ${r.card || `<div class="panel bad">The released model's answer was not valid JSON.</div>`}
+      <details class="cmp"><summary>Compare with the reference label and earlier models</summary>
+      <div class="cols">${col(r.g, "Reference label")}${others.join("")}</div></details></article>`;
   }
-  sel.addEventListener("change", draw); find.addEventListener("input", draw); draw();
+  function page() {
+    list.insertAdjacentHTML("beforeend", rows.slice(shown, shown + PAGE).map(item).join(""));
+    shown = Math.min(rows.length, shown + PAGE);
+    more.hidden = shown >= rows.length;
+    more.textContent = `Show more (${rows.length - shown} left)`;
+  }
+  function draw() {
+    const t = sel.value, D = (window.SS_DATA || {})[t];
+    if (!D) {
+      list.innerHTML = `<p class="k">Loading…</p>`;
+      const s = document.createElement("script");
+      s.src = `data/${t}.js`;
+      s.onload = draw;
+      document.body.appendChild(s);
+      return;
+    }
+    const q = find.value.trim().toLowerCase();
+    rows = D.filter(r => !q || r.q.toLowerCase().includes(q));
+    count.textContent = `${rows.length} queries`;
+    const meta = I.tests.find(x => x.test === t) || {f1: {}};
+    scores.innerHTML = "Value F1 on this test: " + I.models.map((m, j) => {
+      const v = meta.f1[m]; const s = `${esc(m)} ${v == null ? "–" : v.toFixed(1)}`;
+      return I.keys[j] === I.main ? `<b>${s}</b>` : s;
+    }).join(" · ") + (meta.conf ? "" : " · (confidence not measured on this test)");
+    list.innerHTML = ""; shown = 0; page();
+  }
+  more.addEventListener("click", page);
+  sel.addEventListener("change", draw);
+  let tm; find.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(draw, 150); });
+  draw();
 })();
 </script>
 </body>

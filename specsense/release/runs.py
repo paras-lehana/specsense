@@ -95,6 +95,11 @@ RUNS = {
               change="N's data with the critic's label-error patterns fixed by rule (339 rows)",
               question="Do the labeller's systematic errors cost accuracy?", lesson="(running)",
               kernel="specsense-v3-eval-r"),
+    "S": dict(phase="v3", date="2026-12-18", base="Qwen3.5-4B", fmt="compact", rows=11429, epochs=8, lr="2e-4",
+              run_id="e488bc40-7499-40ec-9944-a80c1b78b537", win=None, parent="R",
+              change="R's data and epochs at twice the learning rate (2e-4)",
+              question="Learning-rate study: is 1e-4 still right at 8 epochs?", lesson="(running)",
+              kernel="specsense-v3-eval-s"),
 }
 ORDER = list(RUNS)
 

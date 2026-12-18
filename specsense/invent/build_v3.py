@@ -1,0 +1,110 @@
+"""Assemble the v3 data: the universe test (products held out of training), the Amazon test, and the training set.
+
+usage: python -m specsense.invent.build_v3 --universe runs/v3/label/u_canon.jsonl --esci runs/v3/esci/canon.jsonl \
+           --base data/v3_R_v1/train.jsonl --out data/v3_T_v1 [--per-industry 3]
+- every new row goes through clean_labels (the critic's error patterns, fixed by rule)
+- universe test: per industry, the products with the most invented rows among those that appear at most twice in the
+  base training set; ALL rows of those products leave training
+- amazon test: the ESCI rows from the ESCI test split (ids esci-te-*); training uses only esci-tr-*
+- training = base + the rest of universe + Amazon train, deduplicated by normalised query and with every test query
+  (all earlier tests too) removed
+Writes OUT/train.jsonl, data/v3/test_universe.jsonl, data/v3/test_amazon.jsonl and OUT/build_report.json.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import re
+from pathlib import Path
+
+from specsense.invent.clean_labels import clean
+from specsense.schema import dumps
+
+ROOT = Path(__file__).resolve().parents[2]
+TESTS = ["runs/kaggle_work/test_hard.jsonl", "runs/kaggle_work/test_real.jsonl", "runs/kaggle_work/test_synthetic.jsonl",
+         "runs/kaggle_work/test_broad.jsonl", "runs/kaggle_work/test_hindi.jsonl"]
+
+
+def rows(p) -> list:
+    return [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+
+
+def qn(q: str) -> str:
+    return " ".join(re.findall(r"\w+", str(q).lower()))
+
+
+def pn(p: str) -> str:
+    return " ".join(str(p).lower().split()).rstrip("s")
+
+
+def cleaned(rs: list, hits: collections.Counter) -> list:
+    out = []
+    for r in rs:
+        r = dict(r)
+        r["completion"] = dumps(clean(json.loads(r["completion"]), hits))
+        out.append(r)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--universe", required=True)
+    ap.add_argument("--esci", required=True)
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--per-industry", type=int, default=3)
+    ap.add_argument("--min-rows", type=int, default=6)
+    a = ap.parse_args()
+    rep, hits = collections.Counter(), collections.Counter()
+    base = rows(a.base)
+    base_prod = collections.Counter(pn(json.loads(r["completion"])["product"]) for r in base)
+    uni = cleaned(rows(a.universe), hits)
+    esci = cleaned(rows(a.esci), hits)
+    # universe test: products (almost) never seen in training, the best-covered ones per industry
+    by_ind = collections.defaultdict(collections.Counter)
+    for r in uni:
+        by_ind[r.get("industry") or "mixed"][pn(json.loads(r["completion"])["product"])] += 1
+    held = {}
+    for ind, c in sorted(by_ind.items()):
+        cands = [(p, n) for p, n in c.most_common() if base_prod.get(p, 0) <= 2 and n >= a.min_rows and p]
+        for p, n in cands[:a.per_industry]:
+            held[p] = ind
+    test_u = [r for r in uni if pn(json.loads(r["completion"])["product"]) in held]
+    train_u = [r for r in uni if pn(json.loads(r["completion"])["product"]) not in held]
+    test_a = [r for r in esci if r["id"].startswith("esci-te-")]
+    train_a = [r for r in esci if r["id"].startswith("esci-tr-")]
+    for r in test_u:
+        r["seen"] = "unseen"
+    # training set: base + new rows, no test query anywhere, no duplicates
+    banned = {qn(r["query"]) for p in TESTS for r in rows(ROOT / p)} | {qn(r["query"]) for r in test_u + test_a}
+    seen, train = set(), []
+    for src, rs in (("base", base), ("universe", train_u), ("amazon", train_a)):
+        for r in rs:
+            k = qn(r["query"])
+            if not k or k in banned or k in seen:
+                rep[f"dropped_{src}"] += 1
+                continue
+            seen.add(k)
+            train.append(r)
+            rep[f"train_{src}"] += 1
+    out = ROOT / a.out
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "train.jsonl", "w", encoding="utf-8") as f:
+        for r in train:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    (ROOT / "data/v3").mkdir(parents=True, exist_ok=True)
+    for name, rs in (("test_universe", test_u), ("test_amazon", test_a)):
+        with open(ROOT / f"data/v3/{name}.jsonl", "w", encoding="utf-8") as f:
+            for r in rs:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    rep.update({"train": len(train), "test_universe": len(test_u), "test_amazon": len(test_a),
+                "held_out_products": len(held), "clean_hits": dict(hits)})
+    report = {**rep, "held_out": held}
+    (out / "build_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({k: v for k, v in report.items() if k != "held_out"}, indent=1))
+    print("held out:", ", ".join(f"{p} ({i})" for p, i in held.items()))
+
+
+if __name__ == "__main__":
+    main()

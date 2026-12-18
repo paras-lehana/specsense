@@ -39,6 +39,15 @@ BATCHES = {
                           "wala, ka, ki, ke liye, kitne ka, rate kya hai, bhejo, dikhao, sasta, achha, kam daam mein, "
                           "original wala; Hindi words for colours, materials and sizes (laal, peela, safed, kala, neela, "
                           "hara, peetal, tamba, lohe ka, plastic ka, bada, chhota). Cover every listed industry."),
+    # run F top-up (18 Dec): run G's weakest slices were long queries (value F1 78), certifications (top-1 54)
+    # and colour/application priority; the v1 synthetic regression came from long templated queries too
+    "f_long": dict(industries=ALL, styles={"enquiry": .45, "title": .25, "specs": .15, "hinglish": .15}, rows=600,
+                   extra="EVERY row is LONG: 12-35 words carrying 4-8 specs of ONE product, written like a real buyer "
+                         "requirement message, RFQ line or long seller title. Mix in: a certification or grade (isi, bis, "
+                         "ce, food grade, ss 304, fe 550, ip65), an application or use, a colour that matters, a brand, "
+                         "a cue word (only, genuine, approx, minimum, upto), sometimes a qty and a city, filler words "
+                         "(please quote, urgent, best rate, for our factory). Put the specs in varied order; do not "
+                         "always lead with the product. Cover every listed industry evenly."),
 }
 
 

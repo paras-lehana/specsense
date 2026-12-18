@@ -146,7 +146,8 @@ def cmd_parse(a):
             stats["rows"] += 1
             q = clean_query(_first(r, "enhanced_prompt", "prompt", "original_prompt", "query"))
             comp = _first(r, "enhanced_completion", "completion", "original_completion")
-            if not q or len(q) > 200 or len(q.split()) > 30 or "\n" in q:
+            long_ok = batch in (a.long_batches or [])  # batches asked for long RFQ-style queries
+            if not q or len(q) > (320 if long_ok else 200) or len(q.split()) > (45 if long_ok else 30) or "\n" in q:
                 stats["drop_query_shape"] += 1
                 continue
             if q.lower() in seen:
@@ -177,7 +178,8 @@ def cmd_parse(a):
             w = csv.writer(f)
             w.writerow(["id", "prompt", "query", "source"])
             for r in out:
-                w.writerow([r["id"], build_prompt(r["query"]), r["query"], "invented"])
+                if not a.csv_batches or r["batch"] in a.csv_batches:
+                    w.writerow([r["id"], build_prompt(r["query"]), r["query"], "invented"])
     stats["kept"] = len(out)
     stats["industry_guessed"] = sum(bool(r["industry"]) for r in out)
     stats["lang"] = dict(collections.Counter(r["lang"] for r in out))
@@ -341,6 +343,8 @@ def main():
     p.add_argument("--csv", default="", help="also write the labelling CSV (id, prompt, query, source)")
     p.add_argument("--exclude", nargs="*", help="jsonl files whose queries must not appear (test sets)")
     p.add_argument("--near-dup", type=float, default=0.75, help="token-overlap threshold for near-duplicate queries")
+    p.add_argument("--long-batches", nargs="*", help="batches allowed up to 45 words / 320 chars (default 30 / 200)")
+    p.add_argument("--csv-batches", nargs="*", help="write only these batches to --csv (rows already labelled stay out)")
     p.set_defaults(f=cmd_parse)
     p = sp.add_parser("agree")
     p.add_argument("parsed")

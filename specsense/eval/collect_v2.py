@@ -40,6 +40,9 @@ RUNS = {  # key: (name, prediction file pattern, note)
     "M": ("run M", f"{X}/M/pred_runM_{{t}}.jsonl", "I data (with titles), 6 epochs"),
     "N": ("run N", f"{X}/N/pred_runN_{{t}}.jsonl", "H data, 8 epochs"),
     "L": ("run L (2B)", f"{X}/L/pred_runL_{{t}}.jsonl", "J's recipe (H data, 6 epochs) on Qwen3.5-2B (size study)"),
+    "O": ("run O (9B)", f"{X}/O/pred_runO_{{t}}.jsonl", "J's recipe (H data, 6 epochs) on Qwen3.5-9B (size study)"),
+    "P": ("run P (9B)", f"{X}/P/pred_runP_{{t}}.jsonl", "N's recipe (H data, 8 epochs) on Qwen3.5-9B (size study)"),
+    "Q": ("run Q (2B)", f"{X}/Q/pred_runQ_{{t}}.jsonl", "N's recipe (H data, 8 epochs) on Qwen3.5-2B (size study)"),
 }
 SHOW = ["n", "schema_valid", "category_leaf", "value_f1", "key_synonym", "tier_acc", "top1_acc", "must_f1",
         "ungrounded", "names_per_key", "syn_precision", "syn_recall"]

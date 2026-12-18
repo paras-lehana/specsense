@@ -57,6 +57,39 @@ def headline(scores: list) -> str:
     return "\n".join(out)
 
 
+SIZE_NOTE = ('**What size buys.** With the same data and recipe the 9B scores the same as the released 4B (run P − run N: −0.03 value F1 over all 1,378 rows, paired bootstrap 95% CI −1.0…+0.9) at about 2.5× the GPU time per query, although its eval loss is lower (0.054 vs 0.058). It reads Hindi slightly better (+2.1, within noise) and invents a few specs the 4B does not ("150nb" read as a pressure class). The 2B is 3.8 points behind (CI −4.9…−2.9), most on Devanagari (−6.4), at half the GPU time, and still 7.5 points ahead of v1 on the 4B: the data moved the score more than the base size. We release the 4B.')
+SIZE = [  # (base, epochs, run key) for the size study: same data (H), same recipe, three base sizes
+    ("Qwen3.5-2B", 6, "L"), ("Qwen3.5-2B", 8, "Q"), ("Qwen3.5-4B", 6, "J"), ("Qwen3.5-4B", 8, "N"),
+    ("Qwen3.5-9B", 6, "O"), ("Qwen3.5-9B", 8, "P")]
+
+
+def gpu_seconds(key: str) -> float | None:
+    """GPU-seconds per query on a T4 (fp16, batched greedy decoding) from the Kaggle eval log of a run."""
+    import re
+    logs = list((ROOT / "runs/v2/eval" / key).glob("*.log"))
+    if not logs:
+        return None
+    hits = re.findall(r"\[gpu\d\] run%s \w+: (\d+) rows in (\d+)s" % key, logs[0].read_text(encoding="utf-8"))
+    n, sec = sum(int(a) for a, _ in hits), sum(int(b) for _, b in hits)
+    split = any(base.endswith("9B") for base, _, k in SIZE if k == key)  # one model over both GPUs
+    return sec * (2 if split else 1) / n if n else None
+
+
+def size_table(scores: list) -> str:
+    get = {(r["key"], r["test"]): r["value_f1"] for r in scores}
+    tests = [t for t, _ in TESTS]
+    out = ["| Base | Epochs | Run | " + " | ".join(t.capitalize() for t in tests) + " | All 5 tests | GPU-s / query |",
+           "|---|---|---|" + "---|" * (len(tests) + 2)]
+    for base, ep, k in SIZE:
+        if (k, "broad") not in get:
+            continue
+        a, g = micro(k), gpu_seconds(k)
+        name = f"**{label(k)}**" if k == RELEASED_KEY else label(k)
+        out.append(f"| {base} | {ep} | {name} | " + " | ".join(f"{get.get((k, t), 0):.1f}" for t in tests)
+                   + f" | {'–' if a is None else f'{a:.1f}'} | {'–' if g is None else f'{g:.2f}'} |")
+    return "\n".join(out)
+
+
 def micro(key: str) -> float | None:
     """Value F1 (micro) over the rows of all five tests, or None if a test is missing for this run."""
     m = n = 0
@@ -275,6 +308,13 @@ win rate: {winrate}.
 |---|---|---|---|---|
 {story}
 
+**Model size.** The same data and recipe on three Qwen3.5 sizes (value F1; GPU-seconds per query measured in our
+Kaggle eval: one T4, fp16, batched greedy decoding; the 9B is split over two T4s and counted as two):
+
+{size}
+
+{size_note}
+
 ## Evaluation
 
 All numbers are in %, from [`score.py`](https://github.com/paras-lehana/specsense/blob/main/specsense/eval/score.py),
@@ -325,9 +365,8 @@ STORY = [  # run key, change, lesson
     ("N", "H data, 8 epochs", "+0.7 more overall; eval loss turns up: the limit"),
     ("I", "H + 2k marketplace spec-master titles", "titles help their own industry only"),
     ("K", "F + full-Devanagari rewrites", "no Hindi gain: script was not the bottleneck"),
-    ("M", "I data, 6 epochs", ""),
-    ("L", "J's recipe on Qwen3.5-2B", "size study"),
-]
+    ("M", "I data, 6 epochs", "titles add nothing once trained enough (= J)"),
+]  # base-size runs (L, O, P, Q) are in SIZE
 
 
 def main():
@@ -348,7 +387,8 @@ def main():
     nrows = sum(1 for _ in open(ROOT / DATA[RELEASED_KEY], encoding="utf-8"))
     card = CARD.format(headline=headline(scores), reg=reg_s, nrows=nrows, epochs=f"{st['best_hyperparams']['n_epochs']:.0f}",
                        showcase=showcase(ROOT / a.showcase), instruction=INSTRUCTION_V2, recipe=rec,
-                       winrate=f"{st.get('best_win_rate', 0):.2f}", story="\n".join(story), tables=tables)
+                       winrate=f"{st.get('best_win_rate', 0):.2f}", story="\n".join(story), tables=tables,
+                       size=size_table(scores), size_note=SIZE_NOTE)
     out = ROOT / a.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(card, encoding="utf-8")

@@ -121,7 +121,9 @@ def cmd_train(a):
           "column_mapping": {"prompt": "original_prompt", "completion": "original_completion"},
           "augmentation_domain_rows": 0, "augmentation_general_rows": 0,
           "max_iterations": a.iters,
-          "idempotency_key": f"specsense-{a.dataset_id}-{a.iters}-{a.lr or 'auto'}" + (f"-e{a.epochs}" if a.epochs != 4 else "")}
+          # the model belongs in the key: without it a 2B run on the same data returned the existing 4B run
+          "idempotency_key": f"specsense-{a.dataset_id}-{a.iters}-{a.lr or 'auto'}" + (f"-e{a.epochs}" if a.epochs != 4 else "")
+          + ("" if a.model == "Qwen/Qwen3.5-4B" else "-" + a.model.split("/")[-1])}
     if a.target:
         kw["target_win_rate"] = a.target
     if a.voucher:

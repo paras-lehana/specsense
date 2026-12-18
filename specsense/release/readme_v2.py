@@ -47,8 +47,9 @@ rows):
    and 2.7 points over all tests (paired bootstrap, 95% CI excludes 0); eval loss turned up at 8.
 5. **Keep the old test's data.** Cutting the v1 synthetic rows cost 8 points on the v1 test; putting them back and
    training longer took v2 past v1 there too.
-6. **A domain catalogue helps its own domain.** 2,000 listing titles from one marketplace's motor spec master raised
-   the real (motor) test and lowered the others.
+6. **A domain catalogue helps its own domain, and only a little.** 2,000 listing titles from one marketplace's
+   motor spec master raised the real (motor) test and lowered the others at 4 epochs; trained to 6 epochs they
+   added nothing overall (−0.05 vs the same data without them). Its spec names are better used to pick canonical keys.
 7. **Test each script separately.** Hinglish scores near English; Devanagari does not (77 vs 88). The misses are
    transliterations read as a different word, and full-Devanagari training rewrites did not fix them.
 

@@ -120,7 +120,8 @@ def cmd_train(a):
     kw = {"dataset_id": a.dataset_id, "model": a.model, "training_method": "instruction",
           "column_mapping": {"prompt": "original_prompt", "completion": "original_completion"},
           "augmentation_domain_rows": 0, "augmentation_general_rows": 0,
-          "max_iterations": a.iters, "idempotency_key": f"specsense-{a.dataset_id}-{a.iters}-{a.lr or 'auto'}"}
+          "max_iterations": a.iters,
+          "idempotency_key": f"specsense-{a.dataset_id}-{a.iters}-{a.lr or 'auto'}" + (f"-e{a.epochs}" if a.epochs != 4 else "")}
     if a.target:
         kw["target_win_rate"] = a.target
     if a.voucher:
@@ -130,7 +131,7 @@ def cmd_train(a):
         # Without --lr, AutoScientist picks the hyperparameters and may stop at the first iteration that clears
         # its target (run B stopped at 1e-5 and under-fit).
         kw["hyperparams"] = {
-            "training_type": "lora", "n_epochs": 4, "learning_rate": a.lr, "batch_size": "max",
+            "training_type": "lora", "n_epochs": a.epochs, "learning_rate": a.lr, "batch_size": "max",
             "lora_r": 32, "lora_alpha": 64, "lora_dropout": 0.0,
             "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
             "lr_scheduler_type": "cosine", "min_lr_ratio": 0.1, "scheduler_num_cycles": 0.5,
@@ -169,6 +170,7 @@ def main():
     p = sp.add_parser("train"); p.add_argument("dataset_id"); p.add_argument("--model", default="Qwen/Qwen3.5-4B")
     p.add_argument("--iters", type=int, default=3); p.add_argument("--target", type=float)
     p.add_argument("--lr", type=float, help="fix the learning rate (run C: 1e-4) instead of letting AutoScientist pick")
+    p.add_argument("--epochs", type=int, default=4, help="epochs with --lr (batch 'max' keeps steps per epoch fixed)")
     p.add_argument("--voucher", help="Adaption voucher code, if you have one"); p.set_defaults(f=cmd_train)
     p = sp.add_parser("run-status"); p.add_argument("run_id"); p.set_defaults(f=cmd_run_status)
     p = sp.add_parser("download-model"); p.add_argument("run_id"); p.add_argument("out"); p.set_defaults(f=cmd_download_model)

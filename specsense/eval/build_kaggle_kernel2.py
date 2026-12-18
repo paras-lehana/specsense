@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--tests", default="", help="comma list of test names (file stems); empty = all found")
     ap.add_argument("--datasets", default="paraslehana/specsense-work")
     ap.add_argument("--limit", default="0")
+    ap.add_argument("--base", default="Qwen/Qwen3.5-4B", help="base model of every adapter in this kernel")
     ap.add_argument("--max-new", default="640")
     ap.add_argument("--private", action="store_true")
     a = ap.parse_args()
@@ -38,7 +39,7 @@ def main():
         adapter, _, fmt = v.partition(":")
         fmt, _, reg = fmt.partition(":")  # runF=runF:compact:registry_F.json picks that run's synonym registry
         models.append({"name": k, "adapter": adapter, **({"format": fmt} if fmt else {}), **({"registry": reg} if reg else {})})
-    cfg = {"base": "Qwen/Qwen3.5-4B", "models": models, "tests": [t for t in a.tests.split(",") if t],
+    cfg = {"base": a.base, "models": models, "tests": [t for t in a.tests.split(",") if t],
            "test_globs": ["/kaggle/input/**/test_*.jsonl"], "limit": a.limit, "max_new": a.max_new}
     out = ROOT / "kaggle" / a.slug
     out.mkdir(parents=True, exist_ok=True)

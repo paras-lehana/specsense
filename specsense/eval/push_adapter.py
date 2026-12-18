@@ -1,6 +1,6 @@
 """AutoScientist run -> ready LoRA folder -> private Kaggle dataset the v2 eval kernel can attach.
 
-  python -m specsense.eval.push_adapter RUN_ID runD
+  python -m specsense.eval.push_adapter RUN_ID runD [BASE_ID]
     1. downloads the checkpoint (models/runD.tgz) when the run has succeeded;
     2. prep_adapter: extract, base id Qwen/Qwen3.5-4B, LoRA key layout fix, key report (never ship a no-op adapter);
     3. creates/versions the private dataset paraslehana/specsense-adapter-rund with adapter_config.json +
@@ -30,12 +30,13 @@ def sh(args, cwd=ROOT):
 
 def main():
     run_id, name = sys.argv[1], sys.argv[2]
+    base = sys.argv[3] if len(sys.argv) > 3 else "Qwen/Qwen3.5-4B"
     tgz, out = ROOT / "models" / f"{name}.tgz", ROOT / "models" / name
     if not tgz.exists():
         if sh([PY, "-m", "specsense.adaption.run", "download-model", run_id, str(tgz)]).returncode:
             sys.exit("download failed (run not finished?)")
     if not (out / "adapter_model.safetensors").exists():
-        if sh([PY, "-m", "specsense.release.prep_adapter", str(tgz), str(out)]).returncode:
+        if sh([PY, "-m", "specsense.release.prep_adapter", str(tgz), str(out), base]).returncode:
             sys.exit("prep_adapter failed")
     slug = f"specsense-adapter-{name.lower()}"
     ds = ROOT / "runs" / "kaggle_adapters" / slug

@@ -7,6 +7,8 @@
 # - test sets come from an attached Kaggle dataset (tests/*.jsonl) so work-in-progress sets stay private
 # - a model with "format": "compact" gets the format-v2 prompt (built from the query); its predictions are expanded
 #   to format v1 with the registry (registry*.json in an attached dataset) so the same scorer applies
+# - CONFIG confidence=[tests] (or ["all"]) also scores each compact output by teacher forcing (confidence.py):
+#   value, key-name, tier and rank probabilities from the model's own logits, saved as "conf" on each prediction
 import base64
 import glob
 import json
@@ -51,7 +53,8 @@ def resolve_adapter(spec):
     if hits:
         return os.path.dirname(hits[0])
     from huggingface_hub import snapshot_download
-    return snapshot_download(spec)
+    repo, _, rev = spec.partition("@")  # "user/repo@run-c" loads a Hugging Face branch
+    return snapshot_download(repo, revision=rev or None)
 
 
 def worker(gpu: int, nworkers: int):
@@ -82,7 +85,10 @@ def worker(gpu: int, nworkers: int):
                 raise SystemExit("adapter did not load")
         model.eval()
         print(f"[gpu{gpu}] {m['name']} loaded in {time.time() - t_load:.0f}s", flush=True)
+        reg = load_registry(m)
         for tname, rows in tests.items():
+            conf = CONFIG.get("confidence") or []
+            do_conf = m.get("format") == "compact" and ("all" in conf or tname in conf)
             mine = rows[gpu::nworkers]
             mine = sorted(mine, key=lambda r: len(prompt_for(m, r)))  # less padding per batch
             t0 = time.time()
@@ -96,10 +102,20 @@ def worker(gpu: int, nworkers: int):
                     with torch.no_grad():
                         out = model.generate(**enc, max_new_tokens=int(CONFIG.get("max_new", 640)), do_sample=False,
                                              pad_token_id=tok.pad_token_id)
-                    for r, o in zip(chunk, out):
-                        f.write(json.dumps({"id": r["id"], "output": tok.decode(o[enc["input_ids"].shape[1]:],
-                                                                              skip_special_tokens=True)},
-                                           ensure_ascii=False) + "\n")
+                    for r, o, text in zip(chunk, out, texts):
+                        rec = {"id": r["id"], "output": tok.decode(o[enc["input_ids"].shape[1]:],
+                                                                   skip_special_tokens=True)}
+                        if do_conf:
+                            try:
+                                obj = parse_output(rec["output"])
+                                if isinstance(obj, dict):
+                                    js = jobs(rec["output"], names_from_registry(obj, reg))
+                                    pids = tok(text, add_special_tokens=False)["input_ids"]
+                                    rec["conf"] = assemble(rec["output"], js, score_jobs(
+                                        model, tok, pids, js, batch=int(CONFIG.get("conf_batch", 4))))
+                            except Exception as e:  # never lose a prediction to a confidence failure
+                                rec["conf_error"] = repr(e)[:300]
+                        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
                     f.flush()
             print(f"[gpu{gpu}] {m['name']} {tname}: {len(mine)} rows in {time.time() - t0:.0f}s", flush=True)
         del model
@@ -119,7 +135,8 @@ def main():
     snapshot_download(CONFIG["base"])
     for m in CONFIG["models"]:
         if m["adapter"] and "/" in m["adapter"]:
-            snapshot_download(m["adapter"])
+            repo, _, rev = m["adapter"].partition("@")
+            snapshot_download(repo, revision=rev or None)
     wpath = f"{OUT}/worker.py"
     with open(wpath, "w", encoding="utf-8") as f:
         f.write(base64.b64decode(SELF_B64).decode("utf-8"))

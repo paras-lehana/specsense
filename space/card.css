@@ -1,0 +1,46 @@
+.ss-card{--ss-ink:#191919;--ss-ink2:#5c5c5c;--ss-line:#e3e6ea;--ss-must:#b42324;--ss-mustbg:#fdeeee;--ss-near:#8a5a00;
+ --ss-nearbg:#fff4dc;--ss-prefer:#1b64be;--ss-preferbg:#eaf2fc;--ss-bar:#257de0;
+ --ss-c0:#257de0;--ss-c1:#f47230;--ss-c2:#00b894;--ss-c3:#f2a600;--ss-c4:#ee7fac;--ss-c5:#008a17;--ss-c6:#6a4ce2;--ss-c7:#ec4647;
+ font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ss-ink);background:#fff;
+ border:1px solid var(--ss-line);border-radius:12px;padding:14px 16px;max-width:1040px}
+.ss-card h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ss-ink2)}
+.ss-sent{font:17px/2.1 ui-monospace,Consolas,monospace;word-break:break-word}
+.ss-w{padding:2px 4px;border-radius:5px;border-bottom:3px solid transparent}
+.ss-w sup{font:600 10px system-ui,sans-serif;margin-left:2px;color:var(--ss-ink2)}
+.ss-other{color:#8a8f98}
+.ss-product{background:#eef0f3;border-bottom-color:#5c6470}
+.ss-qty,.ss-city{background:#f1f1f1;border-bottom-style:dashed;border-bottom-color:#8a8f98}
+.ss-map{display:grid;grid-template-columns:minmax(90px,max-content) 22px minmax(0,1fr);gap:4px 8px;align-items:center;margin-top:4px}
+.ss-arrow{color:var(--ss-ink2);text-align:center}
+.ss-lbl{font-size:14px}.ss-lbl b{font-weight:600}
+.ss-chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+.ss-must{color:var(--ss-must);background:var(--ss-mustbg)}.ss-near{color:var(--ss-near);background:var(--ss-nearbg)}
+.ss-prefer{color:var(--ss-prefer);background:var(--ss-preferbg)}
+.ss-tw{overflow-x:auto}
+.ss-t{border-collapse:collapse;width:100%;font-size:14px}
+.ss-t th{text-align:left;font-size:12px;color:var(--ss-ink2);font-weight:600;border-bottom:1px solid var(--ss-line);padding:6px 8px}
+.ss-t td{border-bottom:1px solid var(--ss-line);padding:7px 8px;vertical-align:top}
+.ss-n{display:inline-block;margin:0 6px 2px 0;font-size:13px}.ss-n i{color:var(--ss-ink2);font-style:normal}
+.ss-bar{display:inline-block;height:8px;border-radius:4px;background:var(--ss-bar);vertical-align:middle;margin-right:6px}
+.ss-bt{display:inline-block;width:80px;height:8px;border-radius:4px;background:#e9edf2;vertical-align:middle;margin-right:6px;overflow:hidden}
+.ss-bt>span{display:block;height:8px;border-radius:4px 0 0 4px;background:var(--ss-bar)}
+.ss-pct{font-variant-numeric:tabular-nums;color:var(--ss-ink2);font-size:13px}
+.ss-top{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 48px;gap:6px 10px;align-items:center;font-size:14px;max-width:560px}
+.ss-top .ss-bt{width:100%}
+.ss-hero{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-right:8px}
+.ss-prods{display:grid;gap:8px}
+.ss-p{border:1px solid var(--ss-line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:34px minmax(0,1fr) 64px;gap:8px;align-items:center}
+.ss-p.ss-best{border-color:#008a17;box-shadow:0 0 0 1px #008a17 inset}
+.ss-rk{font-weight:700;font-size:18px;color:var(--ss-ink2);text-align:center}
+.ss-pt{font-weight:600;font-size:14px}.ss-ck{font-size:12.5px;color:var(--ss-ink2)}
+.ss-ok{color:#0f6b1e}.ss-no{color:#a3261b;font-weight:600}
+.ss-sc{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.ss-sc small{display:block;font-weight:400;font-size:11px;color:var(--ss-ink2)}
+.ss-note{font-size:12.5px;color:var(--ss-ink2);margin:6px 0 0}
+.ss-stk{display:flex;gap:2px;width:150px;height:8px;margin:5px 0 3px}.ss-stk>span{display:block;height:8px;border-radius:2px;min-width:0}
+.ss-mustb{background:#b42324}.ss-nearb{background:#d08a00}.ss-preferb{background:#1b64be}
+@media (max-width:560px){.ss-map{grid-template-columns:minmax(70px,max-content) 16px minmax(0,1fr)}.ss-sent{font-size:15px}
+.ss-t,.ss-t tbody{display:block}.ss-t thead{display:none}
+.ss-t tr{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:8px;padding:8px 0;border-bottom:1px solid var(--ss-line)}
+.ss-t td{display:block;border:0;padding:2px 0}.ss-t td:first-child{grid-row:1 / span 4}
+.ss-t td:nth-child(3)::before,.ss-t td:nth-child(4)::before,.ss-t td:nth-child(5)::before{color:var(--ss-ink2);font-size:12px;margin-right:6px}
+.ss-t td:nth-child(3)::before{content:"Value"}.ss-t td:nth-child(4)::before{content:"Tier"}.ss-t td:nth-child(5)::before{content:"Rank sure"}}

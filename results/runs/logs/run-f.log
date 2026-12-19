@@ -1,0 +1,20 @@
+[gpu0] runF: 128 lora_B, 128 non-zero
+[gpu0] runF loaded in 17s
+[gpu1] runF: 128 lora_B, 128 non-zero
+[gpu1] runF loaded in 10s
+[gpu0] runF broad: 234 rows in 214s
+[gpu1] runF broad: 234 rows in 209s
+[gpu0] runF hard: 96 rows in 70s
+[gpu0] runF hindi: 60 rows in 49s
+[gpu1] runF hard: 96 rows in 72s
+[gpu1] runF hindi: 59 rows in 46s
+[gpu0] runF real: 100 rows in 93s
+[gpu1] runF real: 100 rows in 88s
+[gpu0] runF synthetic: 200 rows in 157s
+[gpu1] runF synthetic: 200 rows in 153s
+workers exited [0, 0] 692s
+{"model": "runF", "test": "broad", "n": 468, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.4, "product_acc": 77.6, "product_lenient": 95.3, "category_leaf": 70.1, "value_p": 87.8, "value_r": 86.7, "value_f1": 87.2, "key_exact": 81.4, "key_synonym": 92.0, "tier_acc": 90.1, "top1_acc": 74.1, "pair_order": 92.5, "must_f1": 82.8, "ungrounded": 0.7, "key_consistency": 90.6, "names_per_key": 2.02}
+{"model": "runF", "test": "hard", "n": 192, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 78.6, "product_lenient": 96.4, "category_leaf": 63.0, "value_p": 85.7, "value_r": 91.1, "value_f1": 88.3, "key_exact": 74.6, "key_synonym": 91.1, "tier_acc": 91.9, "top1_acc": 70.4, "pair_order": 94.2, "must_f1": 84.0, "ungrounded": 2.0, "key_consistency": 83.1, "names_per_key": 2.57}
+{"model": "runF", "test": "hindi", "n": 119, "parse": 100.0, "strict_json": 100.0, "schema_valid": 100.0, "product_acc": 71.4, "product_lenient": 95.0, "category_leaf": 69.7, "value_p": 76.4, "value_r": 78.6, "value_f1": 77.5, "key_exact": 80.3, "key_synonym": 90.9, "tier_acc": 88.9, "top1_acc": 70.1, "pair_order": 87.9, "must_f1": 74.3, "ungrounded": 39.0, "key_consistency": 93.2, "names_per_key": 1.29}
+{"model": "runF", "test": "real", "n": 200, "parse": 100.0, "strict_json": 100.0, "schema_valid": 99.5, "product_acc": 73.0, "product_lenient": 97.0, "category_leaf": 68.0, "value_p": 87.2, "value_r": 84.7, "value_f1": 85.9, "key_exact": 88.2, "key_synonym": 91.9, "tier_acc": 96.6, "top1_acc": 82.1, "pair_order": 96.1, "must_f1": 82.2, "ungrounded": 0.7, "key_consistency": 94.5, "names_per_key": 1.95}
+{"model": "runF", "test": "synthetic", "n": 400, "parse": 100.0, "strict_json": 100.0, "schema_valid": 98.8, "product_acc": 96.8, "product_lenient": 99.5, "category_leaf": 97.5, "value_p": 91.7, "value_r": 92.3, "value_f1": 92.0, "key_exact": 97.2, "key_synonym": 98.1, "tier_acc": 93.6, "top1_acc": 81.0, "pair_order": 94.3, "must_f1": 87.7, "ungrounded": 4.5, "key_consistency": 97.2, "names_per_key": 1.23}

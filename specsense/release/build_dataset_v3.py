@@ -1,8 +1,8 @@
 """Stage the v3 files of the Hugging Face dataset (suleh/specsense-buyer-queries) under release/hf_dataset_v3/.
 
 usage: python -m specsense.release.build_dataset_v3 --train data/v3_T/train.jsonl --registry runs/kaggle_work/registry_T.json
-Writes v3/train.jsonl, v3/test_{universe,amazon,broad,hard,hindi,synthetic,real}.jsonl (the checked gold for broad,
-hard and hindi), v3/registry.json and the dataset card: the staged v2 card (release/hf_dataset_v2/README.md) plus the
+Writes v3/train.jsonl, v3/test_{universe,universe2,amazon,broad,hard,hindi,synthetic,real}.jsonl (the checked gold for
+every test a reviewer agent re-read), v3/registry.json and the dataset card: the staged v2 card (release/hf_dataset_v2/README.md) plus the
 v3 config and section. Every text field is scrubbed of phone numbers and e-mail addresses (the build fails if one
 survives).
 """
@@ -18,7 +18,8 @@ from specsense.release.build_dataset_v2 import V2_COLS, copy
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "release/hf_dataset_v3"
 V3_COLS = V2_COLS
-SPLITS = [("universe", "data/v3/test_universe_checked.jsonl"), ("amazon", "data/v3/test_amazon_checked.jsonl"),
+SPLITS = [("universe", "data/v3/test_universe_checked.jsonl"), ("universe2", "data/v3/test_universe2_checked.jsonl"),
+          ("amazon", "data/v3/test_amazon_checked.jsonl"),
           ("broad", "data/v3/test_broad_checked.jsonl"), ("hard", "data/v3/test_hard_checked.jsonl"),
           ("hindi", "data/v3/test_hindi_checked.jsonl"), ("synthetic", "release/hf_dataset/test_synthetic.jsonl"),
           ("real", "data/final/test_real_silver.jsonl")]
@@ -33,8 +34,9 @@ real shopping queries, and every v3 test label was re-checked.
 
 | Split | Rows | What it is | Labels |
 |---|---|---|---|
-| `train` | {n_train:,} | the v2 training set with labelling errors fixed by rule (patterns found by a reviewer agent); {n_universe:,} queries invented with Adaption Invent a Dataset in 12 industry batches aimed at known confusions (phone RAM vs storage, laptop RAM vs SSD, TV inch vs resolution, AC ton vs star rating, tyre size codes, clothing size systems …); {n_amazon:,} real English shopping queries from Amazon ESCI (train split) | Adaptive Data + Blueprint + validator + rule fixes |
+| `train` | {n_train:,} | the v2 training set with labelling errors fixed by rule (patterns found by a reviewer agent); {n_universe:,} queries invented with Adaption Invent a Dataset in 12 industry batches aimed at known confusions (phone RAM vs storage, laptop RAM vs SSD, TV inch vs resolution, AC ton vs star rating, tyre size codes, clothing size systems …); {n_amazon:,} real English shopping queries from Amazon ESCI (train split){extra} | Adaptive Data + Blueprint + validator + rule fixes |
 | `test_universe` | {n_tu:,} | invented queries on {n_held} products held out of `train` (2 per industry), 12 industries | Adaptive Data + Blueprint, every row re-read by a reviewer agent |
+| `test_universe2` | {n_tu2:,} | invented queries on 16 more products held out of `train` (2 per family) from 8 families neither industry list covers (jewellery and eyewear, instruments, garden and pets, baby, fasteners and seals, smart home, health devices, vehicle spares and EV) | Adaptive Data + Blueprint, every row re-read by a reviewer agent |
 | `test_amazon` | {n_ta:,} | real English shopping queries from the ESCI test split | Adaptive Data + Blueprint, every row re-read by a reviewer agent |
 | `test_broad`, `test_hard`, `test_hindi` | {n_tb}, {n_th}, {n_thi} | the v2 tests with the checked gold: every row re-read by a reviewer agent against the labelling rules, without seeing any model output; clear errors fixed, 2 non-searches dropped | as v2, then checked |
 | `test_synthetic`, `test_real` | 400, 199 | the v1 tests, unchanged | as in v1 |
@@ -44,7 +46,7 @@ real shopping queries, and every v3 test label was re-checked.
   size repeated as quantity) became rules applied to `train`.
 - **Amazon ESCI** (Reddy et al., 2022, Apache-2.0): only the query text is used; labels are ours.
 - **Format**, **columns**, **no leakage**: as in v2 (compact label in `train`, full label in the tests; queries of every
-  test are excluded from `train` by id and normalised text; the universe test's products are excluded altogether).
+  test are excluded from `train` by id and normalised text; both universe tests' products are excluded altogether).
 
 """
 
@@ -57,7 +59,7 @@ def card(stats: dict) -> str:
             ("Adaptive Data labels, every row read and corrected by hand", "Adaptive Data labels, every row re-read and corrected by a reviewer agent"),
             ("hand-written hard queries", "hard queries written to probe known failures"),
             ("They\n  were not all checked by hand.", "No person\n  checked them; in v3 a reviewer agent re-read the "
-             "broad, hard, Hindi, universe and Amazon test labels against the rules (the `v3` config has the checked "
+             "broad, hard, Hindi, both universe and Amazon test labels against the rules (the `v3` config has the checked "
              "labels).")]
     for a, b in reps:
         if a not in s:
@@ -84,7 +86,14 @@ def main():
     rep = json.loads((ROOT / a.report).read_text(encoding="utf-8"))
     stats = {"n_train": n["train"], "n_universe": rep.get("train_universe", 0), "n_amazon": rep.get("train_amazon", 0),
              "n_tu": n["test_universe"], "n_ta": n["test_amazon"], "n_held": rep.get("held_out_products", 0),
-             "n_tb": n["test_broad"], "n_th": n["test_hard"], "n_thi": n["test_hindi"]}
+             "n_tb": n["test_broad"], "n_th": n["test_hard"], "n_thi": n["test_hindi"], "n_tu2": n["test_universe2"]}
+    extra = ""
+    if rep.get("train_universe2"):
+        extra += (f"; {rep['train_universe2']:,} invented queries for 8 more families (round 2; their 16 held-out "
+                  "products form `test_universe2`)")
+    if rep.get("train_devanagari"):
+        extra += f"; {rep['train_devanagari']:,} invented Hindi queries in Devanagari (transliterated brands, units, technical words)"
+    stats["extra"] = extra
     (OUT / "README.md").write_text(card(stats), encoding="utf-8")
     print("README.md (dataset card)", stats)
 

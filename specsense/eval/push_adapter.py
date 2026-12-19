@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import time
+import tarfile
 import subprocess
 import sys
 from pathlib import Path
@@ -28,6 +30,15 @@ def sh(args, cwd=ROOT):
     return r
 
 
+def tgz_ok(tgz: Path) -> bool:
+    """True when the archive opens and reads to its end-of-stream marker."""
+    try:
+        with tarfile.open(tgz) as t:
+            return any(m.name.endswith("adapter_model.safetensors") for m in t.getmembers())
+    except (OSError, EOFError, tarfile.TarError):
+        return False
+
+
 def main():
     run_id, name = sys.argv[1], sys.argv[2]
     base = sys.argv[3] if len(sys.argv) > 3 else "Qwen/Qwen3.5-4B"
@@ -35,6 +46,16 @@ def main():
     if not tgz.exists():
         if sh([PY, "-m", "specsense.adaption.run", "download-model", run_id, str(tgz)]).returncode:
             sys.exit("download failed (run not finished?)")
+    # the file can still be growing when the download command returns (run W, 19 Dec): wait until it reads to the end
+    for attempt in range(40):
+        if tgz_ok(tgz):
+            break
+        if attempt == 20:  # still broken after ~10 min: download again once
+            tgz.unlink(missing_ok=True)
+            sh([PY, "-m", "specsense.adaption.run", "download-model", run_id, str(tgz)])
+        time.sleep(30)
+    else:
+        sys.exit(f"{tgz.name} never became a complete archive")
     if not (out / "adapter_model.safetensors").exists():
         if sh([PY, "-m", "specsense.release.prep_adapter", str(tgz), str(out), base]).returncode:
             sys.exit("prep_adapter failed")

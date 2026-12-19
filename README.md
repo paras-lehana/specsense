@@ -10,7 +10,7 @@ It is an open-weight LoRA on **Qwen3.5-4B**, built for the *Adaptive Intelligenc
 Labs, December 2026): queries invented with **Adaption Invent a Dataset**, labelled with **Adaption Adaptive Data**,
 every model trained with **Adaption AutoScientist**.
 
-> **22 training runs, one change each.** Each is a complete LoRA fine-tune with Adaption AutoScientist that changes one thing from its parent and is scored on the same held-out tests (18 on 4B, 2 on 2B, 2 on 9B; v1 = run C, v2 = run N, v3 = run U). [Every run, with its own page, scores and adapter](results/runs/README.md).
+> **24 training runs, one change each.** Each is a complete LoRA fine-tune with Adaption AutoScientist that changes one thing from its parent and is scored on the same held-out tests (20 on 4B, 2 on 2B, 2 on 9B; v1 = run C, v2 = run N, v3 = run W). [Every run, with its own page, scores and adapter](results/runs/README.md).
 
 [![An explained SpecSense answer: query words coloured by the spec they became, the spec table with name, tier and rank probabilities, and invented products ranked for this buyer](https://huggingface.co/spaces/suleh/specsense-explorer/resolve/main/explained-card.png)](https://huggingface.co/spaces/suleh/specsense-explorer)
 
@@ -29,63 +29,66 @@ every model trained with **Adaption AutoScientist**.
 <!-- V3:START -->
 ## SpecSense v3 (December 2026)
 
-### The research: 22 training runs
+### The research: 24 training runs
 
-**SpecSense is the result of 22 training runs** (18 on 4B, 2 on 2B, 2 on 9B): each a complete LoRA fine-tune with Adaption AutoScientist that changes one thing from its parent (data, output format, epochs, learning rate or model size) and is scored with the same code on the same held-out tests. v1 = run C, v2 = run N, v3 = run U. Every run has its own page (data, settings, every metric, a paired bootstrap against its parent, the evaluation log) and its own adapter on a Hugging Face branch: [all training runs](results/runs/README.md).
+**SpecSense is the result of 24 training runs** (20 on 4B, 2 on 2B, 2 on 9B): each a complete LoRA fine-tune with Adaption AutoScientist that changes one thing from its parent (data, output format, epochs, learning rate or model size) and is scored with the same code on the same held-out tests. v1 = run C, v2 = run N, v3 = run W. Every run has its own page (data, settings, every metric, a paired bootstrap against its parent, the evaluation log) and its own adapter on a Hugging Face branch: [all training runs](results/runs/README.md).
 
-Value F1 is the share of spec values found, unit-aware (%). *All 1,378* pools the five tests every run since v2 was scored on; *Universe* and *Amazon* are the v3 tests; *All 2,204* pools all seven tests, with the agent-checked labels where a test has them, and is what v3 runs are chosen on.
+Value F1 is the share of spec values found, unit-aware (%). *All 1,378* pools the five tests every run since v2 was scored on; *Universe*, *Universe 2* and *Amazon* are the v3 tests of products and queries no training row covers; *All 2,204* pools the seven core tests (every v3 run was scored on them), with the agent-checked labels where a test has them, and is what v3 runs are chosen on (*Universe 2* came with run W and is reported on its own). The best value in each row of the results table is in bold.
 
-| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Amazon | All 2,204 | Lesson | |
-|---|---|---|---|---|---|---|---|---|---|---|
-| [**A**](results/runs/run-a.md) | 4B | 3,900 | 4 | 3.9k synthetic rows only (26 product types) | 70.9 | – | – | – | No: it learns the format but invents values on real queries (18% ungrounded) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-a) |
-| [**B**](results/runs/run-b.md) | 4B | 4,893 | 4 | + 993 real motor queries labelled by Adaptive Data | 70.6 | – | – | – | 1e-5 cleared the judge's target but almost never used the near tier | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-b) |
-| [**C**](results/runs/run-c.md) (v1) | 4B | 4,893 | 4 | B's data at the 1e-4 AutoScientist found in run A | 78.5 | 68.0 | 57.6 | 73.1 | Good in its own domain (motors), 71 on queries from other industries | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-c) |
-| [**D**](results/runs/run-d.md) | 4B | 6,896 | 4 | + 3.4k queries invented across 35 industries (Invent a Dataset) | 83.9 | – | – | – | Yes: broad data was the biggest single lever (+14 on broad) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-d) |
-| [**E**](results/runs/run-e.md) | 4B | 8,883 | 4 | D + 2k product titles from a marketplace spec master | 83.6 | – | – | – | Only their own industry; the judge liked it most (0.90), task metrics did not | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-e) |
-| [**G**](results/runs/run-g.md) | 4B | 6,896 | 4 | D's data in the compact format (one name per spec; synonyms from a registry) | 85.9 | – | – | – | Better: +1.5 on broad and 40% fewer output tokens | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-g) |
-| [**F**](results/runs/run-f.md) | 4B | 10,307 | 4 | + all 3.9k v1 synthetic rows + Hindi/Hinglish (natural and translated) | 87.8 | – | – | – | Keep the old test's data or it regresses (synthetic 86 → 92) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-f) |
-| [**H**](results/runs/run-h.md) | 4B | 11,429 | 4 | + more invented batches + long-message rewrites | 87.1 | – | – | – | Long queries +4, flat elsewhere: the bigger set was under-trained at 4 epochs | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-h) |
-| [**I**](results/runs/run-i.md) | 4B | 13,416 | 4 | H + 2k spec-master titles | 87.2 | – | – | – | Help their own industry only | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-i) |
-| [**J**](results/runs/run-j.md) | 4B | 11,429 | 6 | H's data, 6 epochs | 89.1 | – | – | – | Yes: +2.0 overall (95% CI +1.2 to +2.7); the trainer keeps steps per epoch fixed | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-j) |
-| [**K**](results/runs/run-k.md) | 4B | 10,843 | 4 | F + full-Devanagari rewrites | 87.4 | – | – | – | No Hindi gain: script was not the bottleneck | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-k) |
-| [**M**](results/runs/run-m.md) | 4B | 13,416 | 6 | I's data (with titles), 6 epochs | 89.0 | – | – | – | No: same as J | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-m) |
-| [**N**](results/runs/run-n.md) (v2) | 4B | 11,429 | 8 | H's data, 8 epochs | 89.8 | 76.7 | 79.9 | 84.9 | +0.7 more; eval loss turns up at the end: the limit for this data | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-n) |
-| [**L**](results/runs/run-l.md) | 2B | 11,429 | 6 | J's recipe on Qwen3.5-2B | 85.3 | – | – | – | -3.8 overall, -6.4 on Hindi; half the GPU time | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-l) |
-| [**Q**](results/runs/run-q.md) | 2B | 11,429 | 8 | N's recipe on Qwen3.5-2B | 86.0 | – | – | – | 86.0: the 2B is a usable cheap tier, not a replacement | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-q) |
-| [**O**](results/runs/run-o.md) | 9B | 11,429 | 6 | J's recipe on Qwen3.5-9B | 89.6 | – | – | – | +0.5 (CI spans 0) at 2.5x the GPU time | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-o) |
-| [**P**](results/runs/run-p.md) | 9B | 11,429 | 8 | N's recipe on Qwen3.5-9B | 89.8 | – | – | – | 89.8 = N exactly; lower eval loss bought wording, not correct specs | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-p) |
-| [**R**](results/runs/run-r.md) | 4B | 11,429 | 8 | N's data with the critic's label-error patterns fixed by rule (339 rows) | 89.4 | 76.5 | 80.3 | 84.7 | No measurable change (-0.4, CI -1.1 to +0.2): closer to the checked gold, -1.9 on the real test whose silver labels keep the removed patterns | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-r) |
-| [**S**](results/runs/run-s.md) | 4B | 11,429 | 8 | R's data and epochs at twice the learning rate (2e-4) | 89.5 | – | – | – | Tie with R (+0.1, CI -0.6 to +0.7): 2e-4 fits the rule-made synthetic rows harder (+1.5) and over-fits by the end (eval loss 0.041 to 0.052); keep 1e-4 | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-s) |
-| [**T**](results/runs/run-t.md) | 4B | 13,037 | 8 | R's data + 1,618 invented queries across 12 industries (phones, laptops, shoes, food, home, tools, beauty, scooters, audio, industrial), each industry seeded with its own confusions (RAM vs storage on phones, RAM vs SSD on laptops, UK vs US vs EU shoe sizes) | 89.1 | 81.5 | 81.0 | 86.0 | Yes: unseen products 76.5 to 81.5 (+5.0 vs R, CI +3.4 to +6.8), largest on computers, beauty and the industrial long tail; the v2 tests hold (-0.3, noise) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-t) |
-| [**U**](results/runs/run-u.md) (v3) | 4B | 16,107 | 8 | T's data + 3,070 real English shopping queries (Amazon ESCI train split) labelled under our Blueprint | 89.4 | 80.8 | 83.1 | **86.2** | They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 (CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-u) |
-| [**V**](results/runs/run-v.md) | 4B | 16,107 | 10 | U's data at 10 epochs | 89.0 | 80.6 | 84.0 | 86.0 | No: a tie (-0.2, CI -0.7 to +0.4); Amazon +0.9 but Hindi -3.2 (CI -6.0 to -0.4), and eval loss rises to 0.079 by the end: it over-fits, 8 epochs stays | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-v) |
-| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | 50.4 | 51.8 | 45.9 | 50.1 | knows products, ignores the schema | |
+| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Universe 2 | Amazon | All 2,204 | Lesson | |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [**A**](results/runs/run-a.md) | 4B | 3,900 | 4 | 3.9k synthetic rows only (26 product types) | 70.9 | – | – | – | – | No: it learns the format but invents values on real queries (18% ungrounded) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-a) |
+| [**B**](results/runs/run-b.md) | 4B | 4,893 | 4 | + 993 real motor queries labelled by Adaptive Data | 70.6 | – | – | – | – | 1e-5 cleared the judge's target but almost never used the near tier | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-b) |
+| [**C**](results/runs/run-c.md) (v1) | 4B | 4,893 | 4 | B's data at the 1e-4 AutoScientist found in run A | 78.5 | 68.0 | 66.5 | 57.6 | 73.1 | Good in its own domain (motors), 71 on queries from other industries | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-c) |
+| [**D**](results/runs/run-d.md) | 4B | 6,896 | 4 | + 3.4k queries invented across 35 industries (Invent a Dataset) | 83.9 | – | – | – | – | Yes: broad data was the biggest single lever (+14 on broad) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-d) |
+| [**E**](results/runs/run-e.md) | 4B | 8,883 | 4 | D + 2k product titles from a marketplace spec master | 83.6 | – | – | – | – | Only their own industry; the judge liked it most (0.90), task metrics did not | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-e) |
+| [**G**](results/runs/run-g.md) | 4B | 6,896 | 4 | D's data in the compact format (one name per spec; synonyms from a registry) | 85.9 | – | – | – | – | Better: +1.5 on broad and 40% fewer output tokens | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-g) |
+| [**F**](results/runs/run-f.md) | 4B | 10,307 | 4 | + all 3.9k v1 synthetic rows + Hindi/Hinglish (natural and translated) | 87.8 | – | – | – | – | Keep the old test's data or it regresses (synthetic 86 → 92) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-f) |
+| [**H**](results/runs/run-h.md) | 4B | 11,429 | 4 | + more invented batches + long-message rewrites | 87.1 | – | – | – | – | Long queries +4, flat elsewhere: the bigger set was under-trained at 4 epochs | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-h) |
+| [**I**](results/runs/run-i.md) | 4B | 13,416 | 4 | H + 2k spec-master titles | 87.2 | – | – | – | – | Help their own industry only | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-i) |
+| [**J**](results/runs/run-j.md) | 4B | 11,429 | 6 | H's data, 6 epochs | 89.1 | – | – | – | – | Yes: +2.0 overall (95% CI +1.2 to +2.7); the trainer keeps steps per epoch fixed | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-j) |
+| [**K**](results/runs/run-k.md) | 4B | 10,843 | 4 | F + full-Devanagari rewrites | 87.4 | – | – | – | – | No Hindi gain: script was not the bottleneck | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-k) |
+| [**M**](results/runs/run-m.md) | 4B | 13,416 | 6 | I's data (with titles), 6 epochs | 89.0 | – | – | – | – | No: same as J | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-m) |
+| [**N**](results/runs/run-n.md) (v2) | 4B | 11,429 | 8 | H's data, 8 epochs | 89.8 | 76.7 | 81.7 | 79.9 | 84.9 | +0.7 more; eval loss turns up at the end: the limit for this data | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-n) |
+| [**L**](results/runs/run-l.md) | 2B | 11,429 | 6 | J's recipe on Qwen3.5-2B | 85.3 | – | – | – | – | -3.8 overall, -6.4 on Hindi; half the GPU time | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-l) |
+| [**Q**](results/runs/run-q.md) | 2B | 11,429 | 8 | N's recipe on Qwen3.5-2B | 86.0 | – | – | – | – | 86.0: the 2B is a usable cheap tier, not a replacement | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-q) |
+| [**O**](results/runs/run-o.md) | 9B | 11,429 | 6 | J's recipe on Qwen3.5-9B | 89.6 | – | – | – | – | +0.5 (CI spans 0) at 2.5x the GPU time | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-o) |
+| [**P**](results/runs/run-p.md) | 9B | 11,429 | 8 | N's recipe on Qwen3.5-9B | 89.8 | – | – | – | – | 89.8 = N exactly; lower eval loss bought wording, not correct specs | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-p) |
+| [**R**](results/runs/run-r.md) | 4B | 11,429 | 8 | N's data with the critic's label-error patterns fixed by rule (339 rows) | 89.4 | 76.5 | – | 80.3 | 84.7 | No measurable change (-0.4, CI -1.1 to +0.2): closer to the checked gold, -1.9 on the real test whose silver labels keep the removed patterns | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-r) |
+| [**S**](results/runs/run-s.md) | 4B | 11,429 | 8 | R's data and epochs at twice the learning rate (2e-4) | 89.5 | – | – | – | – | Tie with R (+0.1, CI -0.6 to +0.7): 2e-4 fits the rule-made synthetic rows harder (+1.5) and over-fits by the end (eval loss 0.041 to 0.052); keep 1e-4 | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-s) |
+| [**T**](results/runs/run-t.md) | 4B | 13,037 | 8 | R's data + 1,618 invented queries across 12 industries (phones, laptops, shoes, food, home, tools, beauty, scooters, audio, industrial), each industry seeded with its own confusions (RAM vs storage on phones, RAM vs SSD on laptops, UK vs US vs EU shoe sizes) | 89.1 | 81.5 | – | 81.0 | 86.0 | Yes: unseen products 76.5 to 81.5 (+5.0 vs R, CI +3.4 to +6.8), largest on computers, beauty and the industrial long tail; the v2 tests hold (-0.3, noise) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-t) |
+| [**U**](results/runs/run-u.md) | 4B | 16,107 | 8 | T's data + 3,070 real English shopping queries (Amazon ESCI train split) labelled under our Blueprint | 89.4 | 80.8 | 82.8 | 83.1 | 86.2 | They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 (CI +1.4 to +8.3), universe a tie; the seven core tests pooled +0.2 vs T, +1.4 vs N | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-u) |
+| [**V**](results/runs/run-v.md) | 4B | 16,107 | 10 | U's data at 10 epochs | 89.0 | 80.6 | – | 84.0 | 86.0 | No: a tie (-0.2, CI -0.7 to +0.4); Amazon +0.9 but Hindi -3.2 (CI -6.0 to -0.4), and eval loss rises to 0.079 by the end: it over-fits, 8 epochs stays | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-v) |
+| [**W**](results/runs/run-w.md) (v3) | 4B | 16,730 | 8 | U's data + universe round 2: 623 invented queries for 8 more families (jewellery and eyewear, instruments, garden and pets, baby, fasteners and seals, smart home, health devices, vehicle spares and EV); 16 of their products (492 queries) held out as the universe 2 test | 89.4 | 81.5 | 86.8 | 83.9 | **86.6** | Yes, for the families it adds: universe 2 +3.9 (CI +2.7 to +5.2; jewellery 78 to 92, fasteners 75 to 82, smart home 81 to 87) and everything else held (the seven core tests +0.3, a tie; synthetic -0.8) | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-w) |
+| [**X**](results/runs/run-x.md) | 4B | 17,050 | 8 | W's data + 320 Hindi queries in Devanagari across 115 products of every family, most naming a brand, unit or technical word in Devanagari | 89.4 | 81.7 | 85.6 | 83.8 | 86.6 | No: 320 invented Devanagari queries did not move Hindi (its Devanagari rows 80.5 to 79.9; all Hindi -0.6, CI -3.0 to +1.8) and cost 1.2 on universe 2 (CI -2.1 to -0.4). Devanagari had already risen with breadth (v2 75.3, W 80.5): what it lacks is not rows in its script | [adapter](https://huggingface.co/suleh/specsense-qwen3.5-4b/tree/run-x) |
+| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | 50.4 | 51.8 | 51.6 | 45.9 | 50.1 | knows products, ignores the schema | |
 
 ### v3 results
 
-| Test | Base Qwen3.5-4B | v1 (run C) | v2 (run N) | **v3 (run U)** |
+| Test | Base Qwen3.5-4B | v1 (run C) | v2 (run N) | **v3 (run W)** |
 |---|---|---|---|---|
-| Universe (439) | 51.8 | 68.0 | 76.7 | **80.8** |
-| Amazon (389) | 45.9 | 57.6 | 79.9 | **83.1** |
-| Broad (466) | 54.1 | 71.4 | 88.2 | **88.1** |
-| Hard (192) | 58.7 | 79.3 | 89.2 | **89.1** |
-| Hindi (119) | 46.8 | 52.7 | 76.0 | **79.0** |
-| Real (199) | 41.9 | 81.7 | 87.8 | **85.4** |
-| Synthetic (400) | 47.3 | 94.3 | 97.0 | **96.1** |
-| **All 2,204** (all seven tests, checked labels where they exist; v3 is chosen on this) | 50.1 | 73.1 | 84.9 | **86.2** |
-| All 1,378 (the five v2 tests, as published for v2) | 50.4 | 78.5 | 89.8 | **89.4** |
+| Universe (439) | 51.8 | 68.0 | 76.7 | **81.5** |
+| Universe 2 (483) | 51.6 | 66.5 | 81.7 | **86.8** |
+| Amazon (389) | 45.9 | 57.6 | 79.9 | **83.9** |
+| Broad (466) | 54.1 | 71.4 | 88.2 | **88.3** |
+| Hard (192) | 58.7 | 79.3 | 89.2 | **89.3** |
+| Hindi (119) | 46.8 | 52.7 | 76.0 | **80.1** |
+| Real (199) | 41.9 | 81.7 | **87.8** | 86.4 |
+| Synthetic (400) | 47.3 | 94.3 | **97.0** | 95.3 |
+| **All 2,204** (every test above except Universe 2, checked labels where they exist; v3 is chosen on this) | 50.1 | 73.1 | 84.9 | **86.6** |
+| All 1,378 (the five v2 tests, as published for v2) | 50.4 | 78.5 | **89.8** | 89.4 |
 
 ### What v3 changed
 
-- **Products from every industry, not one.** Invented queries for 12 industry families, each industry seeded with the confusions that trip a model there: RAM vs storage on phones, RAM vs SSD on
+- **Products from every industry, not one.** Invented queries for 12 industry families (round 1) and 8 more (round 2), each industry seeded with the confusions that trip a model there: RAM vs storage on phones, RAM vs SSD on
   laptops, UK vs US vs EU shoe sizes, tyre and bearing codes, pack size vs unit size. Some products are held out of
   training altogether, so the universe test measures products the model has never seen.
 - **Real shopping queries.** 3,070 English queries from Amazon's Shopping Queries Dataset (ESCI, Apache-2.0),
   labelled under the same Blueprint, so the model also sees how people really type: brands, compatible models,
   qualifiers such as gender or vehicle year.
 - **Tests re-read by a reviewer agent.** Every new test row was re-read against the labelling rules by a reviewer
-  agent that never saw a model output; 144 of 1,618 labels were fixed and 13 dropped. The v3 runs are chosen on the
-  2,204 rows of all seven tests (checked labels where they exist).
+  agent that never saw a model output; 217 of 2,110 labels were fixed and 22 dropped. The v3 runs are chosen on the
+  2,204 rows of the seven core tests (checked labels where they exist).
 - **Confidence you can check.** Every value, tier, rank and spec name now comes with the probability the model gave
   its own tokens (not a number it writes), and the model card shows how often each confidence band is right.
 - **An explained card.** The explorer colours each query word, draws an arrow to what it became, ranks the specs by
@@ -109,14 +112,14 @@ The confidences are read from the model's token probabilities in one teacher-for
 
 | Confidence of | n | Mean confidence | Accuracy | ECE ↓ | Accuracy when ≥ 0.9 | Accuracy when < 0.9 |
 |---|---|---|---|---|---|---|
-| Value (P of the exact value string) | 4,138 | 91.7% | 84.8% | 0.074 | 90.8% (n=3210) | 63.8% (n=928) |
-| Tier (P of the predicted must/near/prefer) | 3,507 | 96.6% | 93.0% | 0.037 | 96.4% (n=3139) | 63.9% (n=368) |
-| First spec (P it is ranked first) | 1,556 | 94.1% | 72.6% | 0.216 | 77.0% (n=1265) | 53.3% (n=291) |
-| Spec name (P of the canonical name) | 3,507 | 96.7% | 91.6% | 0.077 | 92.3% (n=3139) | 86.1% (n=368) |
+| Value (P of the exact value string) | 4,162 | 92.3% | 85.0% | 0.077 | 90.9% (n=3291) | 62.9% (n=871) |
+| Tier (P of the predicted must/near/prefer) | 3,539 | 96.9% | 93.9% | 0.032 | 96.7% (n=3186) | 68.0% (n=353) |
+| First spec (P it is ranked first) | 1,561 | 93.5% | 73.2% | 0.203 | 78.5% (n=1244) | 52.4% (n=317) |
+| Spec name (P of the canonical name) | 3,539 | 96.5% | 91.5% | 0.074 | 92.4% (n=3153) | 84.5% (n=386) |
 
-Measured on broad_checked, hard_checked, hindi_checked, universe_checked, amazon_checked (run U).
+Measured on broad_checked, hard_checked, hindi_checked, universe_checked, amazon_checked (run W).
 
-### What generalises (lessons from 22 runs)
+### What generalises (lessons from 24 runs)
 
 1. **Plan synthetic data by skill, not by product.** Industry clusters plus batches for hard cases, Hindi and long messages, with a held-out test for each claim. Broad invented data was the single biggest lever (+14 on broad).
 2. **A generator writes queries, not labels.** Invent ignored the JSON contract and length instructions (a 'long' batch came back with a median of 8 words). We used it for queries and labelled with Adaptive Data under a Blueprint; long and Hindi rows came from label-preserving rewrites.
@@ -128,20 +131,22 @@ Measured on broad_checked, hard_checked, hindi_checked, universe_checked, amazon
 8. **Past 4B, size did not help; data did.** Same data and recipe: 2B 86.0, 4B 89.8, 9B 89.8 at 2.5x the GPU time.
 9. **Cleaner labels did not move the score.** A reviewer agent re-read the tests against the labelling rules; we fixed the same error patterns in training by rule (run R). The model fitted them (eval loss 0.058 to 0.044) but scored the same (-0.4, CI -1.1 to +0.2), and lost 1.9 on the real test, whose silver labels keep the old patterns.
 10. **A higher learning rate fits the easy rows, not the hard ones.** Run S (2e-4) gained 1.5 on rule-made synthetic queries, nothing elsewhere, and over-fitted by the last epoch (eval loss 0.041 to 0.052). 1e-4 stays.
-11. **Confidence from token probabilities is worth showing.** On the five checked tests, values the released model gives at least 90% are right 91% of the time; below 90%, 64%. Which spec comes first is the least honest part (expected calibration error 0.22).
+11. **Confidence from token probabilities is worth showing.** On the five checked tests, values the released model gives at least 90% are right 91% of the time; below 90%, 63%. Which spec comes first is the least honest part (expected calibration error 0.20).
 12. **Invented breadth reaches products the model never saw.** 12 industry families, each seeded with its own confusions (run T): queries on held-out products 76.5 to 81.5 (+5.0, CI +3.4 to +6.8), about +12 over v2 on computers, beauty and the industrial long tail; the v2 tests held.
 13. **Real queries teach real wording.** 3,070 Amazon shopping queries (run U): Amazon +2.0, the right spec first on Amazon 66% to 74%, and Hindi +4.8 (CI +1.4 to +8.3); on all 2,204 checked rows, +1.4 over v2 (CI +0.6 to +2.1).
 14. **More epochs stop paying once the data is big enough.** 10 epochs on 16k rows (run V) tied 8 overall, lost 3.2 on Hindi (CI -6.0 to -0.4) and its eval loss rose by the end: 8 epochs stays.
+15. **A new family needs only a few hundred rows.** 623 invented queries for 8 more families (run W): queries on their 16 held-out products +3.9 (CI +2.7 to +5.2; jewellery 78 to 92, fasteners 75 to 82). v2 had already reached 81.7 on them with none: breadth carries over, and a few rows per family close most of the rest.
+16. **More rows in a weak script did not fix it; breadth did.** 320 invented Hindi queries in Devanagari (run X) left Devanagari queries where they were (80.5 to 79.9) and cost 1.2 on universe 2. Devanagari had already risen from 75.3 (v2) to 80.5 (W) with broader data: the misses are unknown transliterated names, a lexicon problem.
 
 ### Limitations
 
-- **The real-buyer and rule-made tests dipped.** v3 scores 85.4 on the real marketplace queries (v2 87.8)
-  and 96.1 on the rule-made synthetic test (v2 97.0). The real test's labels are silver and keep the label patterns
+- **The real-buyer and rule-made tests dipped.** v3 scores 86.4 on the real marketplace queries (v2 87.8)
+  and 95.3 on the rule-made synthetic test (v2 97.0). The real test's labels are silver and keep the label patterns
   the v3 cleaning rules removed: run R changed only those rules and lost 1.9 there.
 - **Devanagari still trails.** Hindi in Devanagari script scores well below English; the misses are
   transliterated brand and product names the model has not seen. A transliteration word list is the next step.
 - **Which spec comes first** is the weakest part on real shopping queries (about three in four right on Amazon), and
-  its confidence is the least honest (expected calibration error 0.22).
+  its confidence is the least honest (expected calibration error 0.20).
 - **The reference answers are machine-made.** Labels come from Adaptive Data under our Blueprint and were re-read by a
   reviewer agent, not by people; the scores are against those labels.
 - **Priority is a rule, not a measurement.** must / near / prefer follows the Blueprint's judgement of what a buyer

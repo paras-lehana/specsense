@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Phase | v3 (released as SpecSense v3) |
+| Phase | v3 |
 | Date | 2026-12-19 |
 | Question | Do real web-shop queries from another market add to the invented ones? |
-| Lesson | They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 (CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N |
+| Lesson | They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 (CI +1.4 to +8.3), universe a tie; the seven core tests pooled +0.2 vs T, +1.4 vs N |
 | Base model | Qwen3.5-4B |
 | Output format | compact (one name per spec, rank by order; other names from the registry) |
 | Training rows | 16,107 |
@@ -34,7 +34,7 @@
 | ungrounded values (lower is better) | 1.0 | 2.2 | 36.7 | 0.7 | 6.4 | 0.5 | 1.2 |
 | names per key (lower is better) | 2.20 | 2.48 | 1.58 | 1.84 | 1.26 | 2.14 | 3.00 |
 
-Value F1 over all 1,378 rows: **89.4** (agent-checked gold: 89.4); over all seven tests including universe and Amazon, checked labels where they exist (2,204 rows): **86.2**
+Value F1 over all 1,378 rows: **89.4** (agent-checked gold: 89.4); over the seven core tests including universe and Amazon, checked labels where they exist (2,204 rows): **86.2**
 
 Against parent run T (paired bootstrap, 1,378 rows): **+0.26** value F1, 95% CI [-0.38, +0.90] — no measurable difference.
 

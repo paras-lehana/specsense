@@ -6,7 +6,7 @@ specs ranked by what the buyer will not compromise on (`must` > `near` > `prefer
 (v1 also returned `also_called` synonyms; v2 onward use a compact format plus a published registry of synonyms). It was
 built for the HackCulture x Adaption Labs "Adaptive Intelligence Challenge" (deadline extended to 19 Dec 2026, 23:59
 IST). It continues the earlier ProductGemma research (Gemma 2/3/4 + LoRA). Releases: v1 = run C, v2 = run N,
-**v3 = run U** (22+ AutoScientist training runs, each with its own page in `results/runs/` and HF branch `run-<x>`).
+**v3 = run W** (24 AutoScientist training runs, A–X, each with its own page in `results/runs/` and HF branch `run-<x>`).
 
 ## Start here
 1. `README.md`: the public story, data, metrics, quick start, reproduce commands.
@@ -118,3 +118,7 @@ IST). It continues the earlier ProductGemma research (Gemma 2/3/4 + LoRA). Relea
   agent against the labelling rules, without seeing model outputs".
 - The broad test's unseen products are partly seen since v3 (18 of 84 products, 92 of 289 rows appear in the universe
   or Amazon training data). LIMITS in `v3_text.py` says so; keep it.
+- `runs/v3/launch_one.sh` already runs `train_eval.sh` for the run it launches (download → Kaggle adapter dataset →
+  eval notebook). Never start `train_eval.sh` by hand for a run launched that way: on 19 Dec two copies for run W
+  downloaded into the same `models/runW.tgz` (one saw a truncated archive) and pushed the eval notebook twice.
+  `push_adapter.py` now waits until the archive reads to its end before unpacking.

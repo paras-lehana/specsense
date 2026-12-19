@@ -7,6 +7,8 @@ Reads specsense/release/runs.py and results/v3/scores.json (python -m specsense.
 """
 from __future__ import annotations
 
+import json
+
 from specsense.eval import collect_v3 as c3
 from specsense.release.runs import GH, HF_MODEL, ORDER, RUNS, hf_url, page_url
 from specsense.release.runs_pages import scores, train_stats
@@ -90,8 +92,10 @@ def intro(short: bool = False) -> str:
                 f"and is scored on the same held-out tests ({sizes}; {vs}). "
                 f"[Every run, with its own page, scores and adapter]({RUNS_INDEX}).")
     return text + ("\n\nValue F1 is the share of spec values found, unit-aware (%). *All 1,378* pools the five tests "
-                   "every run since v2 was scored on; *Universe* and *Amazon* are the v3 tests; *All 2,204* pools all seven "
-                   "tests, with the agent-checked labels where a test has them, and is what v3 runs are chosen on.")
+                   "every run since v2 was scored on; *Universe*, *Universe 2* and *Amazon* are the v3 tests of products and "
+                   "queries no training row covers; *All 2,204* pools the seven core tests (every v3 run was scored on them), with the "
+                   "agent-checked labels where a test has them, and is what v3 runs are chosen on (*Universe 2* came with "
+                   "run W and is reported on its own). The best value in each row of the results table is in bold.")
 
 
 def table(keys=None, compact: bool = True) -> str:
@@ -99,18 +103,19 @@ def table(keys=None, compact: bool = True) -> str:
     keys = keys or done()
     rel = {v: k for k, v in released().items()}
     if compact:
-        head = "| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Amazon | All 2,204 | Lesson | |"
-        out = [head, "|---|---|---|---|---|---|---|---|---|---|---|"]
+        head = "| Run | Base | Rows | Ep. | What changed | All 1,378 | Universe | Universe 2 | Amazon | All 2,204 | Lesson | |"
+        out = [head, "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     best = max((k for k in keys), key=lambda k: f1(k, "all_v3") or 0)
     for k in keys:
         r = RUNS[k]
         name = f"[**{k}**]({page_url(k)})" + (f" ({rel[k]})" if k in rel else "")
         out.append(f"| {name} | {SIZE.get(r['base'], r['base'])} | {r['rows']:,} | {r['epochs']} | {r['change']} | "
-                   f"{cell(f1(k, 'all'))} | {cell(f1(k, 'universe'))} | {cell(f1(k, 'amazon'))} | "
+                   f"{cell(f1(k, 'all'))} | {cell(f1(k, 'universe'))} | {cell(f1(k, 'universe2'))} | {cell(f1(k, 'amazon'))} | "
                    f"{cell(f1(k, 'all_v3'), k == best)} | "
                    f"{r['lesson']} | [adapter]({hf_url(k)}) |")
     out.append(f"| base | 4B | – | – | Qwen3.5-4B, no fine-tuning | {cell(f1('base', 'all'))} | "
-               f"{cell(f1('base', 'universe'))} | {cell(f1('base', 'amazon'))} | {cell(f1('base', 'all_v3'))} | "
+               f"{cell(f1('base', 'universe'))} | {cell(f1('base', 'universe2'))} | {cell(f1('base', 'amazon'))} | "
+               f"{cell(f1('base', 'all_v3'))} | "
                f"knows products, ignores the schema | |")
     return "\n".join(out)
 
@@ -126,11 +131,13 @@ def headline(cols=("base", "C", "N", None)) -> str:
         if vals[-1] is None:
             continue
         n = row(v3, t)["n"]
-        out.append(f"| {name} ({n:,}) | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, vals)) + " |")
-    for t, name in (("all_v3", "**All 2,204** (all seven tests, checked labels where they exist; v3 is chosen on this)"),
+        top = max(v for v in vals if v is not None)
+        out.append(f"| {name} ({n:,}) | " + " | ".join(cell(v, v == top) for k, v in zip(keys, vals)) + " |")
+    for t, name in (("all_v3", "**All 2,204** (every test above except Universe 2, checked labels where they exist; v3 is chosen on this)"),
                     ("all", "All 1,378 (the five v2 tests, as published for v2)")):
         vals = [f1(k, t) for k in keys]
-        out.append(f"| {name} | " + " | ".join(cell(v, k == v3) for k, v in zip(keys, vals)) + " |")
+        top = max(v for v in vals if v is not None)
+        out.append(f"| {name} | " + " | ".join(cell(v, v == top) for k, v in zip(keys, vals)) + " |")
     return "\n".join(out)
 
 
@@ -183,8 +190,8 @@ _WHATSNEW = """- **Products from every industry, not one.** Invented queries for
   labelled under the same Blueprint, so the model also sees how people really type: brands, compatible models,
   qualifiers such as gender or vehicle year.
 - **Tests re-read by a reviewer agent.** Every new test row was re-read against the labelling rules by a reviewer
-  agent that never saw a model output; 144 of 1,618 labels were fixed and 13 dropped. The v3 runs are chosen on the
-  2,204 rows of all seven tests (checked labels where they exist).
+  agent that never saw a model output; 217 of 2,110 labels were fixed and 22 dropped. The v3 runs are chosen on the
+  2,204 rows of the seven core tests (checked labels where they exist).
 - **Confidence you can check.** Every value, tier, rank and spec name now comes with the probability the model gave
   its own tokens (not a number it writes), and the model card shows how often each confidence band is right.
 - **An explained card.** The explorer colours each query word, draws an arrow to what it became, ranks the specs by
@@ -206,7 +213,7 @@ _LIMITS = """- **The real-buyer and rule-made tests dipped.** v3 scores {real} o
 - **Devanagari still trails.** Hindi in Devanagari script scores well below English; the misses are
   transliterated brand and product names the model has not seen. A transliteration word list is the next step.
 - **Which spec comes first** is the weakest part on real shopping queries (about three in four right on Amazon), and
-  its confidence is the least honest (expected calibration error 0.22).
+  its confidence is the least honest (expected calibration error {first_ece}).
 - **The reference answers are machine-made.** Labels come from Adaptive Data under our Blueprint and were re-read by a
   reviewer agent, not by people; the scores are against those labels.
 - **Priority is a rule, not a measurement.** must / near / prefer follows the Blueprint's judgement of what a buyer
@@ -236,6 +243,11 @@ def deck_changes(key: str | None = None) -> list:
     return out
 
 
+def _cal(key: str) -> dict:
+    """Calibration of a run's token-probability confidence (python -m specsense.eval.calibration KEY)."""
+    return json.loads((c3.ROOT / f"results/v3/calibration_{key}.json").read_text(encoding="utf-8"))
+
+
 def __getattr__(name):  # computed for the released run (PEP 562)
     if name == "DATA_TABLE":
         return data_table()
@@ -244,7 +256,11 @@ def __getattr__(name):  # computed for the released run (PEP 562)
     if name == "LIMITS":
         k = best_key()
         return _LIMITS.format(real=cell(f1(k, "real")), real2=cell(f1("N", "real")), syn=cell(f1(k, "synthetic")),
-                              syn2=cell(f1("N", "synthetic")))
+                              syn2=cell(f1("N", "synthetic")), first_ece=f"{_cal(k)['first']['ece']:.2f}")
+    if name == "LESSONS_V3":
+        c = _cal(best_key())
+        return [x.format(hi=round(100 * c["value"]["acc_conf_ge_0.9"]), lo=round(100 * c["value"]["acc_conf_lt_0.9"]),
+                         first_ece=f"{c['first']['ece']:.2f}") for x in _LESSONS_V3]
     if name == "DECK_CHANGES":
         return deck_changes()
     if name == "WHATSNEW":
@@ -271,15 +287,15 @@ LESSONS_V2 = [
     "rewrites did not fix it: the misses are unknown transliterations.",
     "**Past 4B, size did not help; data did.** Same data and recipe: 2B 86.0, 4B 89.8, 9B 89.8 at 2.5x the GPU time.",
 ]
-LESSONS_V3 = [
+_LESSONS_V3 = [  # str.format fields: {hi} {lo} {first_ece} (the released run's calibration)
     "**Cleaner labels did not move the score.** A reviewer agent re-read the tests against the labelling rules; we "
     "fixed the same error patterns in training by rule (run R). The model fitted them (eval loss 0.058 to 0.044) but "
     "scored the same (-0.4, CI -1.1 to +0.2), and lost 1.9 on the real test, whose silver labels keep the old patterns.",
     "**A higher learning rate fits the easy rows, not the hard ones.** Run S (2e-4) gained 1.5 on rule-made synthetic "
     "queries, nothing elsewhere, and over-fitted by the last epoch (eval loss 0.041 to 0.052). 1e-4 stays.",
     "**Confidence from token probabilities is worth showing.** On the five checked tests, values the released model "
-    "gives at least 90% are right 91% of the time; below 90%, 64%. Which spec comes first is the least honest part "
-    "(expected calibration error 0.22).",
+    "gives at least 90% are right {hi}% of the time; below 90%, {lo}%. Which spec comes first is the least honest part "
+    "(expected calibration error {first_ece}).",
     "**Invented breadth reaches products the model never saw.** 12 industry families, each seeded with its own "
     "confusions (run T): queries on held-out products 76.5 to 81.5 (+5.0, CI +3.4 to +6.8), about +12 over v2 on "
     "computers, beauty and the industrial long tail; the v2 tests held.",
@@ -287,4 +303,10 @@ LESSONS_V3 = [
     "Amazon 66% to 74%, and Hindi +4.8 (CI +1.4 to +8.3); on all 2,204 checked rows, +1.4 over v2 (CI +0.6 to +2.1).",
     "**More epochs stop paying once the data is big enough.** 10 epochs on 16k rows (run V) tied 8 overall, lost 3.2 "
     "on Hindi (CI -6.0 to -0.4) and its eval loss rose by the end: 8 epochs stays.",
-]  # W/X lessons appended when they are scored
+    "**A new family needs only a few hundred rows.** 623 invented queries for 8 more families (run W): queries on "
+    "their 16 held-out products +3.9 (CI +2.7 to +5.2; jewellery 78 to 92, fasteners 75 to 82). v2 had already reached "
+    "81.7 on them with none: breadth carries over, and a few rows per family close most of the rest.",
+    "**More rows in a weak script did not fix it; breadth did.** 320 invented Hindi queries in Devanagari (run X) left "
+    "Devanagari queries where they were (80.5 to 79.9) and cost 1.2 on universe 2. Devanagari had already risen from 75.3 "
+    "(v2) to 80.5 (W) with broader data: the misses are unknown transliterated names, a lexicon problem.",
+]

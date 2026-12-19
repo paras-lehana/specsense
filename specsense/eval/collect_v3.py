@@ -32,7 +32,7 @@ CHECKED = ("synthetic", "real", "hard_checked", "broad_checked", "hindi_checked"
 V3ALL = CHECKED + ("universe_checked", "amazon_checked")  # every checked test, v1 to v3 (2,204 rows)
 SAME_PRED = {"broad_checked": "broad", "hard_checked": "hard", "hindi_checked": "hindi",
              "universe_checked": "universe", "amazon_checked": "amazon", "universe2_checked": "universe2"}  # same queries, fixed gold
-RELEASED, RELEASED_KEY = "SpecSense v3 (run U)", "U"  # switch both to release another run
+RELEASED, RELEASED_KEY = "SpecSense v3 (run W)", "W"
 RUNS = {"A": ("run A", "runs/kaggle_runA/pred_specsense_{t}.jsonl", "v1: synthetic rows only (scored on the v1 tests)"),
         "B": ("run B", "runs/kaggle_runB/pred_specsense_{t}.jsonl", "v1: + real motor queries, LR 1e-5 (v1 tests)")}
 RUNS.update(v2.RUNS)
@@ -135,7 +135,7 @@ def main():
     lines = ["# SpecSense v3 results", "",
              "Value F1 (%) of every training run on every test, from `python -m specsense.eval.collect_v3`",
              "(scorer: `specsense/eval/score.py`). `all` = micro F1 over the 1,378 rows of the five v2 tests;",
-             "`all_checked` = the same queries with the agent-checked gold (1,376 rows); `all_v3` = all seven tests with checked labels where they exist",
+             "`all_checked` = the same queries with the agent-checked gold (1,376 rows); `all_v3` = the seven core tests with checked labels where they exist",
              "including the v3 universe and Amazon tests. Full metrics per test are in",
              "`scores.json`; v3 prediction files (with token-probability confidences where measured) are in",
              "`predictions/`, earlier ones in `../v2/predictions/`.", "",

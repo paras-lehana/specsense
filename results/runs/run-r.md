@@ -34,7 +34,7 @@
 | ungrounded values (lower is better) | 0.8 | 2.5 | 38.1 | 0.7 | 6.4 | 1.4 | 1.7 |
 | names per key (lower is better) | 2.29 | 2.68 | 1.54 | 1.79 | 1.20 | 2.18 | 3.59 |
 
-Value F1 over all 1,378 rows: **89.4** (agent-checked gold: 89.5); over all seven tests including universe and Amazon, checked labels where they exist (2,204 rows): **84.7**
+Value F1 over all 1,378 rows: **89.4** (agent-checked gold: 89.5); over the seven core tests including universe and Amazon, checked labels where they exist (2,204 rows): **84.7**
 
 Against parent run N (paired bootstrap, 1,378 rows): **-0.43** value F1, 95% CI [-1.06, +0.18] — no measurable difference.
 

@@ -120,7 +120,7 @@ RUNS = {
               question="Do real web-shop queries from another market add to the invented ones?",
               lesson="They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 "
                      "(CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N",
-              kernel="specsense-v3-eval-u"),
+              kernel="specsense-v3-eval-u", release="v3"),
     "V": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=16107, epochs=10, lr="1e-4",
               run_id="94de0104-91a6-4f36-8149-6f04fba0c68a", win=0.554, parent="U",
               change="U's data at 10 epochs",
@@ -128,6 +128,19 @@ RUNS = {
               lesson="No: a tie (-0.2, CI -0.7 to +0.4); Amazon +0.9 but Hindi -3.2 (CI -6.0 to -0.4), and eval loss "
                      "rises to 0.079 by the end: it over-fits, 8 epochs stays",
               kernel="specsense-v3-eval-v"),
+    "W": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=0, epochs=8, lr="1e-4",
+              run_id="", win=None, parent="U",
+              change="U's data + universe round 2: invented queries for 8 more families (jewellery and eyewear, "
+                     "instruments, garden and pets, baby, fasteners and seals, smart home, health devices, vehicle "
+                     "spares and EV), with its own held-out test",
+              question="Does a second round of families widen the universe further?",
+              lesson="(running)", kernel="specsense-v3-eval-w"),
+    "X": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=0, epochs=8, lr="1e-4",
+              run_id="", win=None, parent="W",
+              change="W's data + Hindi queries in Devanagari across 115 products of every family, most naming a "
+                     "brand, unit or technical word in Devanagari",
+              question="Do transliterated names fix the Devanagari gap?",
+              lesson="(running)", kernel="specsense-v3-eval-x"),
 }
 ORDER = list(RUNS)
 

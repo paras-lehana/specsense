@@ -200,7 +200,10 @@ def lineage(key: str | None = None) -> str:
             f"across 12 industry families{extra} and {rep.get('train_amazon', 0):,} real Amazon shopping queries")
 
 
-LIMITS = """- **Devanagari still trails.** Hindi in Devanagari script scores well below English; the misses are
+_LIMITS = """- **The real-buyer and rule-made tests dipped.** v3 scores {real} on the real marketplace queries (v2 {real2})
+  and {syn} on the rule-made synthetic test (v2 {syn2}). The real test's labels are silver and keep the label patterns
+  the v3 cleaning rules removed: run R changed only those rules and lost 1.9 there.
+- **Devanagari still trails.** Hindi in Devanagari script scores well below English; the misses are
   transliterated brand and product names the model has not seen. A transliteration word list is the next step.
 - **Which spec comes first** is the weakest part on real shopping queries (about three in four right on Amazon), and
   its confidence is the least honest (expected calibration error 0.22).
@@ -216,8 +219,21 @@ LIMITS = """- **Devanagari still trails.** Hindi in Devanagari script scores wel
 - **Confidence is over-confident** in places, as fine-tuned models are: use it to rank and triage, not as a literal
   probability."""
 
-DECK_CHANGES = ["_pending_"]  # unused by the deck builder
-DECK_NEXT = ["_pending_"]
+DECK_NEXT = ["Learn what buyers will not compromise on from clicks and enquiries",
+             "A Devanagari word list for brands and product names", "People check a sample of every test's labels",
+             "A 2B CPU build with measured latency"]
+
+
+def deck_changes(key: str | None = None) -> list:
+    """3-4 short bullets for the deck's v3 results slide."""
+    rep = _report(key or best_key())
+    fam = "12 + 8" if rep.get("train_universe2") else "12"
+    out = [f"Invented queries for {fam} industry families, each seeded with its own confusions (RAM vs storage, sizes, codes)",
+           f"{rep.get('train_amazon', 0):,} real Amazon shopping queries labelled under our Blueprint"]
+    if rep.get("train_devanagari"):
+        out.append(f"{rep['train_devanagari']:,} Hindi queries in Devanagari with transliterated brands and units")
+    out.append("Confidence from token probabilities on every part of the answer")
+    return out
 
 
 def __getattr__(name):  # computed for the released run (PEP 562)
@@ -225,6 +241,12 @@ def __getattr__(name):  # computed for the released run (PEP 562)
         return data_table()
     if name == "LINEAGE":
         return lineage()
+    if name == "LIMITS":
+        k = best_key()
+        return _LIMITS.format(real=cell(f1(k, "real")), real2=cell(f1("N", "real")), syn=cell(f1(k, "synthetic")),
+                              syn2=cell(f1("N", "synthetic")))
+    if name == "DECK_CHANGES":
+        return deck_changes()
     if name == "WHATSNEW":
         two = _report(best_key()).get("train_universe2")
         return _WHATSNEW.format(fams="12 industry families (round 1) and 8 more (round 2)" if two else
@@ -255,8 +277,9 @@ LESSONS_V3 = [
     "scored the same (-0.4, CI -1.1 to +0.2), and lost 1.9 on the real test, whose silver labels keep the old patterns.",
     "**A higher learning rate fits the easy rows, not the hard ones.** Run S (2e-4) gained 1.5 on rule-made synthetic "
     "queries, nothing elsewhere, and over-fitted by the last epoch (eval loss 0.041 to 0.052). 1e-4 stays.",
-    "**Confidence from token probabilities is worth showing.** Values the model gives at least 90% are right 94% of "
-    "the time; below 90%, 68%. Which spec comes first is the least honest part (expected calibration error 0.15).",
+    "**Confidence from token probabilities is worth showing.** On the five checked tests, values the released model "
+    "gives at least 90% are right 91% of the time; below 90%, 64%. Which spec comes first is the least honest part "
+    "(expected calibration error 0.22).",
     "**Invented breadth reaches products the model never saw.** 12 industry families, each seeded with its own "
     "confusions (run T): queries on held-out products 76.5 to 81.5 (+5.0, CI +3.4 to +6.8), about +12 over v2 on "
     "computers, beauty and the industrial long tail; the v2 tests held.",

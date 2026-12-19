@@ -61,7 +61,9 @@ def main():
     r = subprocess.run([kaggle, "models", "instances", "create", "-p", "."], capture_output=True, text=True, cwd=stage,
                        env=env, encoding="utf-8")
     print("Kaggle:", (r.stdout + r.stderr).strip()[-600:])
-    if r.returncode != 0 or "exist" in (r.stdout + r.stderr).lower():  # instance exists: add a version instead
+    # the instance usually exists already: add a version unless the CLI says it created the instance (19 Dec: the
+    # "already exists" text was hidden by the upload progress output, so check for success instead of failure)
+    if "instance was created" not in (r.stdout + r.stderr).lower():
         r = subprocess.run([kaggle, "models", "instances", "versions", "create",
                             f"{meta['ownerSlug']}/specsense/transformers/{a.kaggle_instance}", "-p", ".",
                             "-n", a.kaggle_notes], capture_output=True, text=True, cwd=stage,

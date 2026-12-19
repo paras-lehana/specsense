@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Phase | v3 |
+| Phase | v3 (released as SpecSense v3) |
 | Date | 2026-12-19 |
 | Question | Do real web-shop queries from another market add to the invented ones? |
 | Lesson | They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 (CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N |

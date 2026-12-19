@@ -235,7 +235,7 @@
     }
     const q = find.value.trim().toLowerCase();
     rows = D.filter(r => !q || r.q.toLowerCase().includes(q));
-    count.textContent = `${rows.length} queries`;
+    count.textContent = `${rows.length} ${rows.length === 1 ? "query" : "queries"}`;
     const meta = I.tests.find(x => x.test === t) || {f1: {}};
     if (meta.featured) { scores.innerHTML = "Selected queries across industries, no reference label: the released model's " +
       "explained answer, its confidence, and invented products ranked for that buyer."; list.innerHTML = ""; shown = 0; page(); return; }

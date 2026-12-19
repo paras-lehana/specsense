@@ -32,7 +32,7 @@ CHECKED = ("synthetic", "real", "hard_checked", "broad_checked", "hindi_checked"
 V3ALL = CHECKED + ("universe_checked", "amazon_checked")  # every checked test, v1 to v3 (2,204 rows)
 SAME_PRED = {"broad_checked": "broad", "hard_checked": "hard", "hindi_checked": "hindi",
              "universe_checked": "universe", "amazon_checked": "amazon", "universe2_checked": "universe2"}  # same queries, fixed gold
-RELEASED, RELEASED_KEY = "SpecSense v3 (run R)", "R"  # switch both to release another run
+RELEASED, RELEASED_KEY = "SpecSense v3 (run U)", "U"  # switch both to release another run
 RUNS = {"A": ("run A", "runs/kaggle_runA/pred_specsense_{t}.jsonl", "v1: synthetic rows only (scored on the v1 tests)"),
         "B": ("run B", "runs/kaggle_runB/pred_specsense_{t}.jsonl", "v1: + real motor queries, LR 1e-5 (v1 tests)")}
 RUNS.update(v2.RUNS)
@@ -42,6 +42,8 @@ RUNS.update({  # key: (name, prediction file pattern, note)
     "T": ("run T", f"{V3}/T/pred_runT_{{t}}.jsonl", "R + 1,618 universe rows (products across all industries), 8 epochs"),
     "U": ("run U", f"{V3}/U/pred_runU_{{t}}.jsonl", "T + Amazon shopping queries (ESCI), 8 epochs"),
     "V": ("run V", f"{V3}/V/pred_runV_{{t}}.jsonl", "U's data at 10 epochs"),
+    "W": ("run W", f"{V3}/W/pred_runW_{{t}}.jsonl", "U + universe round 2 (8 more families), 8 epochs"),
+    "X": ("run X", f"{V3}/X/pred_runX_{{t}}.jsonl", "W + 400 Devanagari queries (transliterated names), 8 epochs"),
 })
 
 
@@ -74,7 +76,7 @@ def label(key: str) -> str:
     return "SpecSense v2 (run N)" if key == "N" else RUNS[key][0]
 
 
-def by_industry(keys=("base", "C", "N", "T", "U", "V", "W"), tests=("universe_checked", "universe2_checked")) -> str:
+def by_industry(keys=("base", "C", "N", "T", "U", "W", "X"), tests=("universe_checked", "universe2_checked")) -> str:
     """Value F1 per industry on the universe tests (products held out of training), one column per run."""
     out = []
     for t in tests:

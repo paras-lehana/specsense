@@ -80,6 +80,10 @@ The confidences are read from the model's token probabilities in one teacher-for
 ### What generalises (lessons from {n} runs)
 
 {lessons}
+
+### Limitations
+
+{limits}
 <!-- V3:END -->"""
 
 
@@ -91,7 +95,7 @@ def main():
     block = BLOCK.format(n=s["n"], intro=T.intro().replace(T.RUNS_INDEX, "results/runs/README.md"),
                          table=T.table().replace(T.GH + "/blob/main/", ""), headline=T.headline(),
                          whatsnew=T.WHATSNEW, explorer=T.EXPLORER, colab=T.COLAB, calib=calibration(T.best_key()),
-                         lessons=lessons)
+                         lessons=lessons, limits=T.LIMITS)
     p = ROOT / "README.md"
     txt = p.read_text(encoding="utf-8")
     rest = txt[txt.index("<!-- V2:START -->"):]

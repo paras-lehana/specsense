@@ -309,7 +309,12 @@ CSS = """
 .ss-note{font-size:12.5px;color:var(--ss-ink2);margin:6px 0 0}
 .ss-stk{display:flex;gap:2px;width:150px;height:8px;margin:5px 0 3px}.ss-stk>span{display:block;height:8px;border-radius:2px;min-width:0}
 .ss-mustb{background:#b42324}.ss-nearb{background:#d08a00}.ss-preferb{background:#1b64be}
-@media (max-width:560px){.ss-map{grid-template-columns:minmax(70px,max-content) 16px minmax(0,1fr)}.ss-sent{font-size:15px}}
+@media (max-width:560px){.ss-map{grid-template-columns:minmax(70px,max-content) 16px minmax(0,1fr)}.ss-sent{font-size:15px}
+.ss-t,.ss-t tbody{display:block}.ss-t thead{display:none}
+.ss-t tr{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:8px;padding:8px 0;border-bottom:1px solid var(--ss-line)}
+.ss-t td{display:block;border:0;padding:2px 0}.ss-t td:first-child{grid-row:1 / span 4}
+.ss-t td:nth-child(3)::before,.ss-t td:nth-child(4)::before,.ss-t td:nth-child(5)::before{color:var(--ss-ink2);font-size:12px;margin-right:6px}
+.ss-t td:nth-child(3)::before{content:"Value"}.ss-t td:nth-child(4)::before{content:"Tier"}.ss-t td:nth-child(5)::before{content:"Rank sure"}}
 """
 
 

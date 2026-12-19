@@ -4212,7 +4212,7 @@
   "names_per_key": 1.6
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "synthetic",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4239,7 +4239,7 @@
   "names_per_key": 1.2
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "real",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4266,7 +4266,7 @@
   "names_per_key": 1.79
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "hard",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4293,7 +4293,7 @@
   "names_per_key": 2.68
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "broad",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4320,7 +4320,7 @@
   "names_per_key": 2.29
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "hindi",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4347,7 +4347,7 @@
   "names_per_key": 1.54
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "broad_checked",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4374,7 +4374,7 @@
   "names_per_key": 2.28
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "hard_checked",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4401,7 +4401,7 @@
   "names_per_key": 2.64
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "hindi_checked",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4428,7 +4428,7 @@
   "names_per_key": 1.46
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "universe",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4455,7 +4455,7 @@
   "names_per_key": 2.18
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "amazon",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4482,7 +4482,7 @@
   "names_per_key": 3.59
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "universe_checked",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -4509,7 +4509,7 @@
   "names_per_key": 2.18
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "amazon_checked",
   "note": "N's data with critic-found label errors fixed by rule, 8 epochs",
@@ -5076,7 +5076,7 @@
   "names_per_key": 3.48
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "synthetic",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5103,7 +5103,7 @@
   "names_per_key": 1.26
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "real",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5130,7 +5130,7 @@
   "names_per_key": 1.84
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "hard",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5157,7 +5157,7 @@
   "names_per_key": 2.48
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "broad",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5184,7 +5184,7 @@
   "names_per_key": 2.2
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "hindi",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5211,7 +5211,7 @@
   "names_per_key": 1.58
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "broad_checked",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5238,7 +5238,7 @@
   "names_per_key": 2.19
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "hard_checked",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5265,7 +5265,7 @@
   "names_per_key": 2.43
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "hindi_checked",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5292,7 +5292,7 @@
   "names_per_key": 1.5
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "universe",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5319,7 +5319,7 @@
   "names_per_key": 2.14
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "amazon",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5346,7 +5346,7 @@
   "names_per_key": 3.0
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "universe_checked",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5373,7 +5373,7 @@
   "names_per_key": 2.14
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "amazon_checked",
   "note": "T + Amazon shopping queries (ESCI), 8 epochs",
@@ -5997,21 +5997,21 @@
   "n": 1376
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "all",
   "value_f1": 89.4,
   "n": 1378
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "all_checked",
   "value_f1": 89.5,
   "n": 1376
  },
  {
-  "model": "SpecSense v3 (run R)",
+  "model": "run R",
   "key": "R",
   "test": "all_v3",
   "value_f1": 84.7,
@@ -6053,21 +6053,21 @@
   "n": 2204
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "all",
   "value_f1": 89.4,
   "n": 1378
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "all_checked",
   "value_f1": 89.4,
   "n": 1376
  },
  {
-  "model": "run U",
+  "model": "SpecSense v3 (run U)",
   "key": "U",
   "test": "all_v3",
   "value_f1": 86.2,

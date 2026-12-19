@@ -23,8 +23,9 @@ from specsense.schema import parse_output  # noqa: E402
 REAL = {"buyer_query_motors": "real buyer query · motors", "product_title_motors": "real product title · motors",
         "buyer_query_extruders": "real buyer query · extruders", "product_name_catalog": "real product name · catalogue"}
 LANG = {"hi": "Devanagari", "hinglish": "Hinglish"}
-SHOWN = ["universe_checked", "amazon_checked", "broad_checked", "hard_checked", "hindi_checked", "real", "synthetic"]
+SHOWN = ["universe_checked", "universe2_checked", "amazon_checked", "broad_checked", "hard_checked", "hindi_checked", "real", "synthetic"]
 TITLE = {"universe_checked": "Universe: held-out products, 12 industries (v3, agent-checked)",
+         "universe2_checked": "Universe 2: held-out products, 8 more families (v3, agent-checked)",
          "amazon_checked": "Amazon shopping queries (v3, agent-checked)",
          "broad_checked": "Broad: 35 industries (agent-checked)", "hard_checked": "Hard queries (agent-checked)",
          "hindi_checked": "Hindi: Devanagari + Hinglish (agent-checked)", "real": "Real B2B buyer queries (silver)",
@@ -43,7 +44,7 @@ def src(r: dict, test: str) -> str:
         return "synthetic · " + r["product_type"].replace("_", " ")
     if t == "hindi":
         return "Hindi · " + LANG.get(r.get("lang"), r.get("lang") or "")
-    if t in ("broad", "universe"):
+    if t in ("broad", "universe", "universe2"):
         return f"invented · {r.get('industry') or 'mixed'}" + (" · unseen product" if r.get("seen") == "unseen" else "")
     if t == "hard":
         return "hard · " + str(r.get("tags") or "").replace(",", ", ")

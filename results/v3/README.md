@@ -27,10 +27,10 @@ including the v3 universe and Amazon tests. Full metrics per test are in
 | run O (9B) | J's recipe (H data, 6 epochs) on Qwen3.5-9B (size study) | 89.6 | 89.6 |  | 96.5 | 86.2 | 89.8 | 87.9 | 79.2 | 88.0 | 89.9 | 78.1 |  |  |  |  |
 | run P (9B) | N's recipe (H data, 8 epochs) on Qwen3.5-9B (size study) | 89.8 | 89.7 |  | 96.8 | 87.8 | 89.8 | 87.6 | 79.3 | 87.7 | 89.7 | 78.2 |  |  |  |  |
 | run Q (2B) | N's recipe (H data, 8 epochs) on Qwen3.5-2B (size study) | 86.0 | 86.0 |  | 93.3 | 86.0 | 86.9 | 83.6 | 70.7 | 83.5 | 87.3 | 70.4 |  |  |  |  |
-| SpecSense v3 (run R) | N's data with critic-found label errors fixed by rule, 8 epochs | 89.4 | 89.5 | 84.7 | 96.6 | 85.9 | 88.7 | 88.3 | 76.1 | 88.7 | 88.8 | 75.4 | 77.0 | 80.4 | 76.5 | 80.3 |
+| run R | N's data with critic-found label errors fixed by rule, 8 epochs | 89.4 | 89.5 | 84.7 | 96.6 | 85.9 | 88.7 | 88.3 | 76.1 | 88.7 | 88.8 | 75.4 | 77.0 | 80.4 | 76.5 | 80.3 |
 | run S | R at learning rate 2e-4 (learning-rate study) | 89.5 | 89.5 |  | 98.0 | 85.3 | 89.1 | 87.6 | 75.6 | 87.8 | 89.2 | 74.5 |  |  |  |  |
 | run T | R + 1,618 universe rows (products across all industries), 8 epochs | 89.1 | 89.1 | 86.0 | 96.3 | 85.7 | 88.3 | 88.1 | 75.0 | 88.2 | 88.4 | 74.2 | 81.6 | 81.1 | 81.5 | 81.0 |
-| run U | T + Amazon shopping queries (ESCI), 8 epochs | 89.4 | 89.4 | 86.2 | 96.1 | 85.4 | 89.0 | 88.0 | 79.4 | 88.1 | 89.1 | 79.0 | 80.9 | 83.0 | 80.8 | 83.1 |
+| SpecSense v3 (run U) | T + Amazon shopping queries (ESCI), 8 epochs | 89.4 | 89.4 | 86.2 | 96.1 | 85.4 | 89.0 | 88.0 | 79.4 | 88.1 | 89.1 | 79.0 | 80.9 | 83.0 | 80.8 | 83.1 |
 | run V | U's data at 10 epochs | 89.0 | 89.1 | 86.0 | 96.4 | 86.1 | 89.0 | 87.2 | 76.1 | 87.5 | 89.1 | 75.8 | 80.7 | 84.4 | 80.6 | 84.0 |
 
 ## Unseen products by industry
@@ -39,17 +39,17 @@ The universe tests hold out whole products (every query about them) from trainin
 
 ### universe test, by industry (value F1, %)
 
-| Industry | Rows | Qwen3.5-4B base (zero-shot) | SpecSense v1 (run C) | SpecSense v2 (run N) | run T | run U | run V |
-|---|---|---|---|---|---|---|---|
-| tv, audio & cameras | 92 | 39.9 | 73.2 | 74.3 | 80.4 | 79.8 | 80.1 |
-| home, kitchen & furniture | 88 | 53.0 | 65.7 | 74.4 | 77.4 | 77.2 | 78.1 |
-| tools, hardware & diy | 56 | 58.5 | 79.9 | 86.3 | 88.0 | 86.3 | 87.1 |
-| industrial long tail | 50 | 49.7 | 63.0 | 70.4 | 82.0 | 80.9 | 78.8 |
-| fashion & footwear | 48 | 58.4 | 64.6 | 78.2 | 77.7 | 76.8 | 78.3 |
-| computers & accessories | 34 | 51.3 | 58.5 | 68.7 | 81.0 | 80.1 | 77.0 |
-| phones & tablets | 23 | 57.1 | 63.3 | 84.5 | 83.8 | 82.7 | 82.7 |
-| beauty, health & baby | 21 | 38.7 | 58.3 | 74.0 | 86.5 | 86.3 | 83.4 |
-| grocery & food | 16 | 57.9 | 68.4 | 76.0 | 83.1 | 81.4 | 80.0 |
-| auto & mobility | 10 | 70.1 | 77.5 | 90.9 | 92.3 | 94.9 | 89.7 |
-| sports, toys, books, pets & office | 1 | 90.9 | 80.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| Industry | Rows | Qwen3.5-4B base (zero-shot) | SpecSense v1 (run C) | SpecSense v2 (run N) | run T | SpecSense v3 (run U) |
+|---|---|---|---|---|---|---|
+| tv, audio & cameras | 92 | 39.9 | 73.2 | 74.3 | 80.4 | 79.8 |
+| home, kitchen & furniture | 88 | 53.0 | 65.7 | 74.4 | 77.4 | 77.2 |
+| tools, hardware & diy | 56 | 58.5 | 79.9 | 86.3 | 88.0 | 86.3 |
+| industrial long tail | 50 | 49.7 | 63.0 | 70.4 | 82.0 | 80.9 |
+| fashion & footwear | 48 | 58.4 | 64.6 | 78.2 | 77.7 | 76.8 |
+| computers & accessories | 34 | 51.3 | 58.5 | 68.7 | 81.0 | 80.1 |
+| phones & tablets | 23 | 57.1 | 63.3 | 84.5 | 83.8 | 82.7 |
+| beauty, health & baby | 21 | 38.7 | 58.3 | 74.0 | 86.5 | 86.3 |
+| grocery & food | 16 | 57.9 | 68.4 | 76.0 | 83.1 | 81.4 |
+| auto & mobility | 10 | 70.1 | 77.5 | 90.9 | 92.3 | 94.9 |
+| sports, toys, books, pets & office | 1 | 90.9 | 80.0 | 100.0 | 100.0 | 100.0 |
 

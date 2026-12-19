@@ -55,7 +55,10 @@ def card(stats: dict) -> str:
             ("## v2 (config `v2`, December 2026)", V3_SECTION.format(**stats) + "## v2 (config `v2`, December 2026)"),
             ("model labels, every row read and corrected by hand", "model labels, every row re-read and corrected by a reviewer agent"),
             ("Adaptive Data labels, every row read and corrected by hand", "Adaptive Data labels, every row re-read and corrected by a reviewer agent"),
-            ("hand-written hard queries", "hard queries written to probe known failures")]
+            ("hand-written hard queries", "hard queries written to probe known failures"),
+            ("They\n  were not all checked by hand.", "No person\n  checked them; in v3 a reviewer agent re-read the "
+             "broad, hard, Hindi, universe and Amazon test labels against the rules (the `v3` config has the checked "
+             "labels).")]
     for a, b in reps:
         if a not in s:
             raise SystemExit(f"dataset card: anchor not found: {a[:50]!r}")

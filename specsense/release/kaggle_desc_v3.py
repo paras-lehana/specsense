@@ -55,7 +55,7 @@ instance.
 
 **{st['n']} training runs, one change each** ({sizes}): every run is a complete fine-tune that changes one thing from
 its parent (data, output format, epochs, learning rate or model size), scored with the same code on the same held-out
-tests. v3 − v2 over all seven tests (2,204 rows): **{p[0]:+.1f}** value F1 (paired bootstrap 95% CI {p[1]:+.1f} to
+tests. v3 − v2 over the seven core tests (2,204 rows): **{p[0]:+.1f}** value F1 (paired bootstrap 95% CI {p[1]:+.1f} to
 {p[2]:+.1f}). [All training runs, one page and one adapter each]({T.RUNS_INDEX}).
 
 ![An explained SpecSense answer]({IMG})

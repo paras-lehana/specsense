@@ -119,8 +119,8 @@ RUNS = {
                      "Blueprint",
               question="Do real web-shop queries from another market add to the invented ones?",
               lesson="They help their own kind: Amazon +2.0 (CI -0.1 to +4.3; spec first 66% to 74%), Hindi +4.8 "
-                     "(CI +1.4 to +8.3), universe a tie; all seven tests pooled +0.2 vs T, +1.4 vs N",
-              kernel="specsense-v3-eval-u", release="v3"),
+                     "(CI +1.4 to +8.3), universe a tie; the seven core tests pooled +0.2 vs T, +1.4 vs N",
+              kernel="specsense-v3-eval-u"),
     "V": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=16107, epochs=10, lr="1e-4",
               run_id="94de0104-91a6-4f36-8149-6f04fba0c68a", win=0.554, parent="U",
               change="U's data at 10 epochs",
@@ -128,19 +128,22 @@ RUNS = {
               lesson="No: a tie (-0.2, CI -0.7 to +0.4); Amazon +0.9 but Hindi -3.2 (CI -6.0 to -0.4), and eval loss "
                      "rises to 0.079 by the end: it over-fits, 8 epochs stays",
               kernel="specsense-v3-eval-v"),
-    "W": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=0, epochs=8, lr="1e-4",
-              run_id="", win=None, parent="U",
-              change="U's data + universe round 2: invented queries for 8 more families (jewellery and eyewear, "
+    "W": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=16730, epochs=8, lr="1e-4",
+              run_id="f1aa79cf-c488-44c7-9529-e8a89f9fde04", win=0.5584, parent="U",
+              change="U's data + universe round 2: 623 invented queries for 8 more families (jewellery and eyewear, "
                      "instruments, garden and pets, baby, fasteners and seals, smart home, health devices, vehicle "
-                     "spares and EV), with its own held-out test",
+                     "spares and EV); 16 of their products (492 queries) held out as the universe 2 test",
               question="Does a second round of families widen the universe further?",
-              lesson="(running)", kernel="specsense-v3-eval-w"),
-    "X": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=0, epochs=8, lr="1e-4",
-              run_id="", win=None, parent="W",
-              change="W's data + Hindi queries in Devanagari across 115 products of every family, most naming a "
+              lesson="Yes, for the families it adds: universe 2 +3.9 (CI +2.7 to +5.2; jewellery 78 to 92, fasteners 75 to "
+                     "82, smart home 81 to 87) and everything else held (the seven core tests +0.3, a tie; synthetic -0.8)", kernel="specsense-v3-eval-w", release="v3"),
+    "X": dict(phase="v3", date="2026-12-19", base="Qwen3.5-4B", fmt="compact", rows=17050, epochs=8, lr="1e-4",
+              run_id="49fe7311-8a1c-47af-b417-62c3d59a1724", win=0.5784, parent="W",
+              change="W's data + 320 Hindi queries in Devanagari across 115 products of every family, most naming a "
                      "brand, unit or technical word in Devanagari",
               question="Do transliterated names fix the Devanagari gap?",
-              lesson="(running)", kernel="specsense-v3-eval-x"),
+              lesson="No: 320 invented Devanagari queries did not move Hindi (its Devanagari rows 80.5 to 79.9; all Hindi "
+                     "-0.6, CI -3.0 to +1.8) and cost 1.2 on universe 2 (CI -2.1 to -0.4). Devanagari had already risen "
+                     "with breadth (v2 75.3, W 80.5): what it lacks is not rows in its script", kernel="specsense-v3-eval-x"),
 }
 ORDER = list(RUNS)
 

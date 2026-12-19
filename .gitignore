@@ -36,3 +36,4 @@ data/*
 # Explainer video + poster: hosted on the HF Space and Google Drive, never in git
 space/specsense-explainer.*
 space/data/
+space/explained-card.png

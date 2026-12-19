@@ -3,8 +3,10 @@
 ## Scope
 SpecSense is a LoRA on Qwen3.5-4B that reads a noisy buyer query and returns the product, its category, and the
 specs ranked by what the buyer will not compromise on (`must` > `near` > `prefer`), each under one canonical name
-with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "Adaptive Intelligence Challenge"
-(deadline 17 Dec 2026, 23:59 IST). It continues the earlier ProductGemma research (Gemma 2/3/4 + LoRA).
+(v1 also returned `also_called` synonyms; v2 onward use a compact format plus a published registry of synonyms). It was
+built for the HackCulture x Adaption Labs "Adaptive Intelligence Challenge" (deadline extended to 19 Dec 2026, 23:59
+IST). It continues the earlier ProductGemma research (Gemma 2/3/4 + LoRA). Releases: v1 = run C, v2 = run N,
+**v3 = run W** (24 AutoScientist training runs, A–X, each with its own page in `results/runs/` and HF branch `run-<x>`).
 
 ## Start here
 1. `README.md`: the public story, data, metrics, quick start, reproduce commands.
@@ -30,6 +32,18 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
   `specsense-showcase-run-a/-b`; Visualize dashboard `specsense.adaptionlabs.app`.
 - Which run is "released" is one constant: `RELEASED` / `RELEASED_DIR` in `specsense/eval/collect.py`. README results
   (`readme_results.py`), model card (`model_card.py`), deck and Space all read it.
+- **v3 pipeline (current).** Released run = `RELEASED, RELEASED_KEY` in `specsense/eval/collect_v3.py` (scores →
+  `results/v3/scores.json`, predictions → `results/v3/predictions/`). Run catalogue `specsense/release/runs.py` (one
+  entry per training run: data, recipe, win rate, lesson, kernel, HF branch) → `runs_pages.py` writes
+  `results/runs/run-<x>.md` + index. Shared wording and tables: `specsense/release/v3_text.py` (headline, data table,
+  lineage, limits, lessons). Generators: `readme_v3.py` (README top + runs table), `model_card_v3.py` (HF card),
+  `kaggle_desc_v3.py --push` (Kaggle description), `build_dataset_v3.py` (HF dataset v3 config), `publish.py`
+  (HF main + tag `v3-run-<x>`, Kaggle version), `docs/deck/v3_slides.py` (deck), `docs/fill_submission_v3.py`
+  (`docs/submission.md`). Confidence = teacher-forced token probabilities (`specsense/confidence.py`); the explained card
+  (coloured words → arrows → specs, ranked table, confidence bars, invented product matching) is `specsense/explain.py`.
+- v3 data: `specsense/invent/` (Invent a Dataset batches `run_invent.py`, prompts `spec.py`, build `build_v3.py`);
+  runner scripts in `runs/v3/` (`build_launch2.sh`, `train_eval.sh`, `kernel_run2.sh`, chains). Test labels re-read by a
+  reviewer agent are the `*_checked.jsonl` files; v3 is chosen on *All 2,204* (all seven tests, checked labels).
 
 ## Critical Project Rules
 - **Never name the marketplace that supplied the real queries, or its internal systems, hosts or category ids,
@@ -62,11 +76,22 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
 10. The 78-s explainer plays on the Explorer (`#video`, also at 390 px), on the HF model card and from the README poster;
     Kaggle's description links it. Video + poster live on the Space and Drive `gdrive:SpecSense/assets/video/` (never git);
     the kit is in `docs/brag-output/work` (private) and Drive `…/video/kit/`.
+11. (v3) GitHub README top says "22 training runs" (or the current count) and links every run page
+    `results/runs/run-<x>.md`; each run page opens and links its HF branch `tree/run-<x>`.
+12. (v3) HF model card shows SpecSense v3, the explained-card image (it lazy-loads: scroll to it), the per-test table
+    and the training-runs table with 44 run links; the Kaggle description shows the same and no `â†’`.
+13. (v3) HF dataset viewer `.../viewer/v3` lists train (16.1k) and the seven test splits (universe, amazon, broad, hard,
+    hindi, synthetic, real; + universe2 if run W/X is released).
+14. (v3) Explorer: the "Unseen products" and "Real shopping queries" tests load (439 / 389 queries); each card shows the
+    coloured query words with arrows to the detected specs, the ranked table with confidence bars, and the invented
+    product-matching block (for `6w red syska led bulb` a red 9 W bulb ranks above a green 6 W bulb).
+15. (v3) Explorer at 390×844: the spec table stacks (Value / Tier / Rank sure labels), no sideways overflow.
 
 ## Required Validation
 - `python -m specsense.eval.score data/synthetic/test.jsonl data/synthetic/test.jsonl` style self-check still gives
   100 on every metric except `strict_json`/`ungrounded` floors (scorer sanity).
-- Every number in README / cards / deck comes from `results/scores.json`.
+- Every number in README / cards / deck comes from `results/scores.json` (v1/v2) or `results/v3/scores.json` (v3),
+  and every paired comparison from `runs_pages.paired` (paired bootstrap, 95% CI).
 - Grep public files for the marketplace's name and internal terms before every push.
 
 ## Known Operational Notes
@@ -87,3 +112,13 @@ with `also_called` synonyms. It was built for the HackCulture x Adaption Labs "A
   "good enough".
 - Never hand-write model outputs in docs: the README/card example comes from the notebook's showcase step
   (`showcase_specsense.jsonl`).
+- Adaption queues are slow at night: an Adapt labelling job of 1,117 rows sat at 0 processed for over an hour
+  (19 Dec, 04:49 →); Invent batches ran one at a time (~30 min each). Chain scripts in `runs/v3/` wait and retry.
+- Honesty wording: never write "hand-checked" / "by hand" for agent work; say the labels were "re-read by a reviewer
+  agent against the labelling rules, without seeing model outputs".
+- The broad test's unseen products are partly seen since v3 (18 of 84 products, 92 of 289 rows appear in the universe
+  or Amazon training data). LIMITS in `v3_text.py` says so; keep it.
+- `runs/v3/launch_one.sh` already runs `train_eval.sh` for the run it launches (download → Kaggle adapter dataset →
+  eval notebook). Never start `train_eval.sh` by hand for a run launched that way: on 19 Dec two copies for run W
+  downloaded into the same `models/runW.tgz` (one saw a truncated archive) and pushed the eval notebook twice.
+  `push_adapter.py` now waits until the archive reads to its end before unpacking.

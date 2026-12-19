@@ -159,7 +159,7 @@ def main():
         if "all" in s:
             P += ["", f"Value F1 over all 1,378 rows: **{s['all']['value_f1']:.1f}**"
                   + (f" (agent-checked gold: {s['all_checked']['value_f1']:.1f})" if "all_checked" in s else "")
-                  + (f"; over all seven tests including universe and Amazon, checked labels where they exist (2,204 rows): "
+                  + (f"; over the seven core tests including universe and Amazon, checked labels where they exist (2,204 rows): "
                      f"**{s['all_v3']['value_f1']:.1f}**" if "all_v3" in s else "")]
         if m.get("parent") and "all" in s and "all" in sc.get(m["parent"], {}):
             pb = paired(k, m["parent"])
